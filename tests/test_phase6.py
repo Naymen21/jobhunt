@@ -190,6 +190,7 @@ def _seed_job(title, company, desc, ai_score=None, size=None):
 def _autopilot(tmp_path, claude, **kw):
     from app.autopilot_run import Autopilot
     s = AutopilotSettings(source_yc=False, source_yc_small=False, source_builtin=False, source_hn=False, source_simplify=False,
+                          source_local=False, source_osm=False,
                           size_checks_per_day=0, board_checks_per_day=0, finder_searches_per_day=0,
                           backup_dir=str(tmp_path / "backups"), **kw)
     return Autopilot(settings=s, claude=claude, run_searches=False, page_fn=lambda u: None,

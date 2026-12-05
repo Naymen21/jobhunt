@@ -6,6 +6,9 @@
     python -m applications save scores <file.json | ->     [{"job_id", "score", "reasoning"}]
     python -m applications save drafts <file.json | -> [--feedback "..."]
                                                            [{"job_id", "cover_letter", "answers": [{"question", "answer"}], "notes"}]
+    python -m applications pending pages [--limit 5]       local organizations' pages to read for /read-pages (JSON)
+    python -m applications save pages <file.json | ->      [{"page_id", "opportunities": [{"title", "description",
+                                                             "who_can_apply", "status", "deadline", "pay", "url"}]}]
 
 Saves are all-or-nothing: if any item fails a check, nothing is saved and every problem is printed (exit code 2).
 """
@@ -37,21 +40,57 @@ def _read(path: str):
         raise SystemExit(f"error: that isn't valid JSON ({e})")
 
 
+def _pages(args) -> int:
+    """The /read-pages handoff: pages on local organizations' sites that mention opportunities in no clear format."""
+    from jobsearch.local import check_page_items
+    from storage.db import init_db
+    from storage.local_repo import LocalRepo
+    init_db()
+    repo = LocalRepo()
+    if args.cmd == "pending":
+        _print_json({"pending_total": repo.pending_page_count(),
+                     "pages": repo.pending_pages(max(1, min(args.limit or 5, 20)))})
+        return 0
+    if args.cmd != "save":
+        print("error: use pending pages or save pages", file=sys.stderr)
+        return 2
+    items = _read(args.file)
+    errors = []
+    if not isinstance(items, list):
+        errors.append("the file must hold a list of {page_id, opportunities}")
+        items = []
+    for n, it in enumerate(items):
+        if not isinstance(it, dict) or not isinstance(it.get("page_id"), int):
+            errors.append(f"entry {n}: needs an integer page_id")
+            continue
+        errors += [f"page {it['page_id']}: {p}" for p in check_page_items(it.get("opportunities"))]
+    if errors:
+        print("Not saved. Fix these and run the save again:", file=sys.stderr)
+        for e in errors:
+            print(f"  - {e}", file=sys.stderr)
+        return 2
+    added = repo.save_page_results(items)
+    print(f"Read {len(items)} page{'s' if len(items) != 1 else ''}; {added} new opportunit{'y' if added == 1 else 'ies'} added.")
+    return 0
+
+
 def main(argv=None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m applications", description="AI handoff for jobhunt")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("pending")
-    p.add_argument("what", choices=["scores", "drafts"])
+    p.add_argument("what", choices=["scores", "drafts", "pages"])
     p.add_argument("--limit", type=int)
     p = sub.add_parser("show")
     p.add_argument("job_id", type=int)
     p = sub.add_parser("save")
-    p.add_argument("what", choices=["scores", "drafts"])
+    p.add_argument("what", choices=["scores", "drafts", "pages"])
     p.add_argument("file", help="JSON file, or - for stdin")
     p.add_argument("--feedback", default="", help="drafts: the feedback this redraft answers (kept in history)")
     args = parser.parse_args(argv)
+    if getattr(args, "what", None) == "pages":
+        return _pages(args)
     repo = _repo()
 
     if args.cmd == "pending":

@@ -9,7 +9,7 @@ from typing import Optional
 from .contacts import LEADER, Suggestion
 
 SOURCE_LABELS = {"yc": "YC directory", "builtin": "Built In", "hn": "Hacker News", "watchlist": "Watchlist",
-                 "jobs": "From a job", "you": "Added by you"}
+                 "jobs": "From a job", "you": "Added by you", "osm": "OpenStreetMap (local)"}
 
 # founders, CTOs and engineering leads decide on interns at a 10-60 person company; never HR
 TECH_LEAD = re.compile(r"\b(?:cto|chief technology|vp (?:of )?engineering|head of (?:engineering|product|ai|ml|data)|"
@@ -61,7 +61,8 @@ def matches(company: dict, f: ColdFilters) -> bool:
         return False
     n = company.get("employees")
     if n is None:
-        if not f.include_unknown_size:
+        # OpenStreetMap lists local organizations without a headcount: choosing that source means you want them anyway.
+        if not f.include_unknown_size and not (f.source == "osm" and company.get("source") == "osm"):
             return False
     elif not f.min_employees <= n <= f.max_employees:
         return False

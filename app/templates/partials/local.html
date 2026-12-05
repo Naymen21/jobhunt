@@ -1,0 +1,147 @@
+{# Jobs > Local. Reloaded by local_progress.html when a scan or map lookup finishes. #}
+<div id="local" class="stack">
+
+  <div class="card local-intro">
+    <div class="li-main">
+      <div class="sh-title">Local organizations</div>
+      <p class="muted small">Nonprofits, small companies, museums and city programs often post internships only on their own
+        website, never on the big job boards. jobhunt reads each watched site once a week (politely: robots.txt respected,
+        a few pages per site) and puts what it finds in your searches with the <strong>Local websites</strong> source.
+        {% if who.area_label %}Home area: <strong>{{ who.area_label }}</strong>.{% else %}<a href="/settings?tab=profile">Set your home area</a> to get suggestions near you.{% endif %}</p>
+      <div class="chip-row">
+        <span class="tag"><strong>{{ counts.watched }}</strong>&nbsp;watched</span>
+        <span class="tag"><strong>{{ counts.opportunities }}</strong>&nbsp;opportunities</span>
+        {% if counts.suggested %}<span class="tag"><strong>{{ counts.suggested }}</strong>&nbsp;suggestions</span>{% endif %}
+        {% if counts.pending_pages %}<span class="tag" title="Pages that talk about opportunities but couldn't be read automatically">
+          <strong>{{ counts.pending_pages }}</strong>&nbsp;page{{ "s" if counts.pending_pages != 1 }} for /read-pages</span>{% endif %}
+      </div>
+    </div>
+    <div class="li-actions">
+      {% if local_search_id %}
+        <a class="btn" href="/jobs?search={{ local_search_id }}">Open local search</a>
+      {% else %}
+        <button class="btn primary" hx-post="/jobs/local/create-search" title="A saved search with the Local websites source and no title filter">Create a local search</button>
+      {% endif %}
+      <form hx-post="/jobs/local/scan" hx-target="#local" hx-swap="outerHTML">
+        <input type="hidden" name="which" value="all">
+        <button class="btn" type="submit" {% if progress.running or not counts.watched %}disabled{% endif %}>{% include "partials/icon_refresh.svg" %}Scan watched sites</button>
+      </form>
+      <button class="btn" hx-post="/jobs/local/map" hx-target="#local" hx-swap="outerHTML" {% if progress.running %}disabled{% endif %}
+              title="One OpenStreetMap lookup for organizations with websites near your home cities">
+        {% include "partials/icon_globe.svg" %}Find organizations near me</button>
+    </div>
+  </div>
+
+  {% if progress.running or progress.message %}{% include "partials/local_progress.html" %}{% endif %}
+  {% if error %}<div class="inline-error">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+
+  <form class="search-card" hx-post="/jobs/local/add" hx-target="#local" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <label class="field-label" for="local-site">Add an organization</label>
+    <div class="search-row">
+      <span class="search-icon">{% include "partials/icon_building.svg" %}</span>
+      <input id="local-site" name="website" placeholder="Website or the page with its internships, e.g. iamn.org/join-us" required autocomplete="off">
+      <input name="name" placeholder="Name (optional)" autocomplete="off" class="li-name">
+      <button type="submit" class="btn primary">Add and read</button>
+    </div>
+    <p class="muted small hint-line">Pointing at the exact program or careers page works best. Its own Greenhouse, Lever or Ashby
+      board, if it has one, is shown so you can add it to the Watchlist too.</p>
+  </form>
+
+  <div class="table-card">
+    <div class="table-meta"><span><strong>Watching</strong> · read once a week and included in searches with the Local websites source</span></div>
+    {% if watched %}
+    <div class="table-scroll">
+      <table class="table local-table">
+        <thead><tr><th>Organization</th><th>Opportunities</th><th>Read</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+        {% for w in watched %}{% set r = w.r %}
+          <tr class="{% if highlight == r.id %}is-highlight{% endif %}">
+            <td>
+              <div class="who-name">{{ r.name }}</div>
+              <div class="muted xsmall">{{ r.kind }}{% if r.city %} · {{ r.city }}{% endif %} · <a href="{{ r.website }}" target="_blank" rel="noopener noreferrer">{{ r.domain }}</a></div>
+              {% if r.note %}<div class="xsmall local-note">{{ r.note }}</div>{% endif %}
+            </td>
+            <td class="small">
+              {% if w.opened %}<span class="badge badge-valid" title="Applications went from closed to open">Now open!</span>{% endif %}
+              {% if w.changed %}<span class="badge badge-unknown" title="Something was added, removed, opened or closed this week">Changed</span>{% endif %}
+              {% if r.status == "unchecked" %}<span class="badge badge-unknown">Not read yet</span>
+              {% elif r.status == "blocked" %}<span class="badge badge-invalid">Site doesn't allow reading</span><div class="muted xsmall">Check it yourself: <a href="{{ r.website }}" target="_blank" rel="noopener noreferrer">open site</a></div>
+              {% elif r.status == "error" %}<span class="badge badge-invalid">Couldn't read</span><div class="muted xsmall">{{ r.message }}</div>
+              {% elif not w.jobs %}<span class="muted">Nothing posted right now</span><div class="muted xsmall">{{ r.message }}</div>
+              {% else %}
+                <details class="local-jobs">
+                  <summary><strong>{{ w.jobs | length }}</strong> {{ "opportunity" if w.jobs | length == 1 else "opportunities" }}
+                    {% if r.open_state == "closed" %}<span class="flag">Applications closed</span>{% endif %}</summary>
+                  <ul>{% for j in w.jobs %}<li><a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">{{ j.title }}</a></li>{% endfor %}</ul>
+                </details>
+              {% endif %}
+              {% for b in w.boards %}<div class="xsmall">Job board: <span class="src-chip src-{{ b[0] }}">{{ b[0] | title }}</span> <span class="mono">{{ b[1] }}</span> <a href="/jobs?tab=watchlist">add to Watchlist</a></div>{% endfor %}
+            </td>
+            <td class="small nowrap muted">{{ r.last_scanned | ago if r.last_scanned else "never" }}</td>
+            <td class="right nowrap">
+              <button class="btn btn-sm" hx-post="/jobs/local/{{ r.id }}/scan" hx-target="#local" hx-swap="outerHTML" {% if progress.running %}disabled{% endif %}>Read now</button>
+              <button class="btn btn-sm btn-quiet" hx-post="/jobs/local/{{ r.id }}/unwatch" hx-target="#local" hx-swap="outerHTML">Stop watching</button>
+              {% if r.source == "you" %}<button class="btn btn-sm btn-quiet" hx-post="/jobs/local/{{ r.id }}/delete" hx-target="#local" hx-swap="outerHTML"
+                      hx-confirm="Remove {{ r.name }}?">Remove</button>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-list">Nothing watched yet. Add an organization above, or press <strong>Find organizations near me</strong> and tick some suggestions.</div>
+    {% endif %}
+  </div>
+
+  {% if suggested %}
+  <form class="table-card" hx-post="/jobs/local/watch-selected" hx-target="#local" hx-swap="outerHTML">
+    <div class="table-meta">
+      <span><strong>{{ suggested | length }}</strong> suggestions near you from OpenStreetMap{% if osm_last %} · looked up {{ osm_last | ago }}{% endif %}</span>
+      <span class="grow"></span>
+      <select class="compact-select" data-kind-filter aria-label="Kind">
+        <option value="">All kinds</option>
+        {% for k in kinds %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="scan" value="1">
+      <button class="btn btn-sm primary" type="submit" {% if progress.running %}disabled{% endif %}>Watch selected and read them</button>
+    </div>
+    <div class="table-scroll local-suggest">
+      <table class="table">
+        <thead><tr><th class="center"><input type="checkbox" data-check-all aria-label="Select all shown"></th><th>Organization</th><th>Kind</th><th>City</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+        {% for r in suggested %}
+          <tr data-kind="{{ r.kind }}">
+            <td class="center"><input type="checkbox" name="org" value="{{ r.id }}" aria-label="Watch {{ r.name }}"></td>
+            <td><div class="who-name">{{ r.name }}</div><a class="muted xsmall" href="{{ r.website }}" target="_blank" rel="noopener noreferrer">{{ r.domain }}</a></td>
+            <td class="small">{{ r.kind }}</td>
+            <td class="small">{{ r.city }}</td>
+            <td class="right nowrap">
+              <button class="btn btn-sm" type="button" hx-post="/jobs/local/{{ r.id }}/watch" hx-target="#local" hx-swap="outerHTML">Watch</button>
+              <button class="btn btn-sm btn-quiet" type="button" hx-post="/jobs/local/{{ r.id }}/hide" hx-target="#local" hx-swap="outerHTML">Not interested</button>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted xsmall hint-line">Map data © OpenStreetMap contributors (ODbL). Companies and nonprofits here are also in Outreach &gt; Find companies (source: OpenStreetMap) for cold emails.</p>
+  </form>
+  {% endif %}
+
+  {% if boards %}
+  <div class="card">
+    <div class="sh-title">Check these by hand</div>
+    <p class="muted small">Good boards for local internships that jobhunt isn't allowed to read for you.</p>
+    <ul class="local-boards">
+      {% for b in boards %}<li><a href="{{ b.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ b.name }}</strong></a><span class="muted small"> · {{ b.why }}</span></li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if counts.pending_pages %}
+  <div class="notice"><strong>{{ counts.pending_pages }} page{{ "s" if counts.pending_pages != 1 }}</strong> mention opportunities but have no clear
+    list to read. In Claude Code (in this folder), run <code>/read-pages</code> and Claude will read them for you.</div>
+  {% endif %}
+</div>

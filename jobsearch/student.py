@@ -36,7 +36,9 @@ AREA_PRESETS = {
                               "roseville, eagan, burnsville, golden valley, richfield, brooklyn park, woodbury, shakopee, "
                               "chanhassen, medina, arden hills, lakeville, apple valley, fridley, mendota heights, "
                               "twin cities, minnetrista, excelsior, shoreview, new hope, crystal, chaska, coon rapids, blaine, "
-                              "maplewood, inver grove heights, west st paul, savage, prior lake, rogers, orono"),
+                              "maplewood, inver grove heights, west st paul, savage, prior lake, rogers, orono, "
+                              "corcoran, champlin, dayton, osseo, wayzata, hamel, loretto, anoka, andover, ramsey, "
+                              "long lake, st michael, albertville, otsego, elk river"),
     "San Francisco Bay Area, CA": ("CA", "san francisco, oakland, berkeley, san jose, palo alto, mountain view, sunnyvale, "
                                          "santa clara, menlo park, redwood city, san mateo, cupertino, fremont, bay area"),
     "New York City, NY": ("NY", "new york, nyc, manhattan, brooklyn, queens, bronx, staten island, jersey city, hoboken"),

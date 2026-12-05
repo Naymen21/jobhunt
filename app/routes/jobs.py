@@ -71,6 +71,9 @@ def page(request: Request, search: Optional[int] = None, tab: str = "searches", 
     ctx = {**_common(), "tab": tab, "cards": cards, "selected": selected, "editing": None}
     if tab == "watchlist":
         ctx.update(_watchlist_ctx())
+    elif tab == "local":
+        from .local import ctx as local_ctx
+        ctx.update(local_ctx())
     elif edit == "new" or (not cards and tab == "searches"):
         ctx["editing"] = _editor_ctx(None)
     elif selected:
@@ -123,7 +126,8 @@ async def save_search(request: Request, search_id: Optional[int] = None):
         min_pay=_int(form.get("min_pay")),
         posted_within_days=_int(form.get("posted_within_days")),
         exclude_experience=_split(form.get("exclude_experience", "")),
-        sources=[s for s in form.getlist("sources") if s in ("watchlist", "apify", "discover")] or ["watchlist"],
+        sources=[s for s in form.getlist("sources") if s in ("watchlist", "apify", "discover", "local")] or ["watchlist"],
+        local_any_title=form.get("local_any_title") == "on",
         companies=[c for c in (_int(x) for x in form.getlist("companies")) if c] if form.get("company_scope") == "some" else [],
         apify_max_results=max(1, min(_int(form.get("apify_max_results")) or job_settings.apify_max_results,
                                      job_settings.apify_max_results_ceiling)),
@@ -199,9 +203,11 @@ def _results_ctx(search_id: int) -> dict:
     from jobsearch.dedupe import norm_company
     sizes = CompanyRepo().size_map()
     rows = [_row_view(j, l, search, statuses.get(j.id)) for j, l in repo.results(search_id)]
+    from jobsearch.student import is_local
     for r in rows:
         info = sizes.get(norm_company(r["job"].company), {})
-        r["size"], r["local"] = info.get("employees"), bool(info.get("local"))
+        r["size"] = info.get("employees")
+        r["local"] = bool(info.get("local")) or is_local(r["job"].location) or "local" in r["source_names"]
     rows.sort(key=lambda r: (-r["link"].match_score, r["job"].company.lower()))
     return {"selected": search, "spec": repo.spec_of(search), "rows": rows,
             "counts": {"new": sum(r["new"] for r in rows), "saved": sum(r["job"].state == "saved" for r in rows),

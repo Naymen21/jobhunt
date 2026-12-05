@@ -1,5 +1,6 @@
 {% import "partials/macros.html" as m %}
-{% set SOURCE_NAMES = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "apify": "LinkedIn"} %}
+{% set SOURCE_NAMES = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "apify": "LinkedIn", "local": "Local website",
+                       "simplify": "Simplify", "hn": "Hacker News"} %}
 {% if not selected.last_run_id %}
 <div class="card empty-list">
   This search hasn't run yet. Press <strong>Run now</strong>: it reads each company's public job board
@@ -39,6 +40,8 @@
           <span><i class="tg-check">{% include "partials/icon_check.svg" %}</i>{{ label }}<b>{{ n }}</b></span></label>
         {% endfor %}
         <span class="tb-sep"></span>
+        <label class="toggle quiet" title="Keep your sort, but put jobs in your home area on top"><input type="checkbox" data-quick="nearfirst" {% if counts.local %}checked{% endif %}>
+          <span><i class="tg-check">{% include "partials/icon_check.svg" %}</i>Near me first</span></label>
         <label class="toggle quiet"><input type="checkbox" data-quick="dismissed">
           <span><i class="tg-check">{% include "partials/icon_check.svg" %}</i>Include dismissed<b>{{ counts.dismissed }}</b></span></label>
         <span class="grow"></span>

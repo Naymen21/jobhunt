@@ -54,7 +54,8 @@ def run_search(spec: SearchSpec, companies: list[WatchCompany], *, client: FeedC
                now: Optional[datetime] = None, apify_skip: Optional[str] = None,
                reused_jobs: Optional[list[Job]] = None, apify_spent_today: float = 0.0,
                discover_jobs: Optional[list[Job]] = None, company_info: Optional[dict] = None,
-               describe_fn: Optional[Callable[[list[Job]], int]] = None) -> RunReport:
+               describe_fn: Optional[Callable[[list[Job]], int]] = None,
+               local_jobs: Optional[list[Job]] = None) -> RunReport:
     """`discover_jobs`: internship listings from Discover (Simplify, Hacker News), used when the search includes
     the "discover" source. `company_info`: norm company name -> {"employees", "local"} for pitch tagging.
     `describe_fn`: fills in the full posting text for Discover listings that pass the other filters (title, location...),
@@ -74,7 +75,7 @@ def run_search(spec: SearchSpec, companies: list[WatchCompany], *, client: FeedC
     # -- company feeds ----------------------------------------------------------------------
     if "watchlist" in spec.sources:
         chosen = [c for c in companies if c.ats in FEEDS and c.board and (not spec.companies or c.id in spec.companies)]
-        progress({"total_sources": len(chosen) + ("apify" in spec.sources)})
+        progress({"total_sources": len(chosen) + ("apify" in spec.sources) + ("local" in spec.sources)})
 
         def read(c: WatchCompany) -> None:
             key, label = f"{c.ats}:{c.board}", f"{c.name} ({FEEDS[c.ats].label})"
@@ -94,7 +95,7 @@ def run_search(spec: SearchSpec, companies: list[WatchCompany], *, client: FeedC
         with ThreadPoolExecutor(max_workers=FEED_WORKERS, thread_name_prefix="feed") as pool:
             list(pool.map(read, chosen))
     else:
-        progress({"total_sources": int("apify" in spec.sources)})
+        progress({"total_sources": int("apify" in spec.sources) + int("local" in spec.sources)})
 
     # -- LinkedIn through Apify ---------------------------------------------------------------
     if "apify" in spec.sources:
@@ -144,6 +145,13 @@ def run_search(spec: SearchSpec, companies: list[WatchCompany], *, client: FeedC
             message += f"; full posting text for {filled} of {len(candidates)} that match"
         status(SourceStatus("discover", "Discover (Simplify, Hacker News)", "ok" if discover_jobs is not None else "skipped",
                             message, len(found)))
+
+    if "local" in spec.sources:  # read from each watched site's last weekly scan (Jobs > Local), not fetched here
+        found = list(local_jobs or [])
+        jobs.extend(found)
+        status(SourceStatus("local", SOURCE_LABELS["local"], "ok" if local_jobs is not None else "skipped",
+                            f"{len(found)} opportunit{'y' if len(found) == 1 else 'ies'} from local organizations' sites"
+                            if local_jobs is not None else "no local organizations scanned yet (Jobs > Local)", len(found)))
 
     report.cancelled = cancel.is_set()
     report.fetched = len(jobs)

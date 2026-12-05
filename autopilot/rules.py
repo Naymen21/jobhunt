@@ -33,6 +33,9 @@ class AutopilotSettings:
     source_yc_small: bool = True  # every active YC company with 5-60 people (for cold pitches), not just hiring ones
     cold_per_day: int = 0  # cold pitches the autopilot starts per day (Outreach > Find companies filters); 0 = off
     cold_filters: dict = field(default_factory=dict)  # the filters saved from Outreach > Find companies
+    source_local: bool = True  # read watched local organizations' sites that weren't read this week (Jobs > Local)
+    local_sites_per_run: int = 40  # at most this many sites per run, a few seconds a page each
+    source_osm: bool = True  # refresh OpenStreetMap suggestions near your home cities once a week
 
     def to_dict(self) -> dict:
         return asdict(self)

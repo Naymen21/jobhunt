@@ -1,0 +1,22 @@
+<div class="card local-progress" {% if progress.running %}hx-get="/jobs/local/progress" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if progress.running %}
+    <div class="lp-row">
+      <span class="spinner"></span>
+      {% if progress.kind == "scan" %}
+        <strong>Reading {{ progress.done }} of {{ progress.total }} sites</strong>
+        <span class="muted small">· {{ progress.found }} opportunities so far</span>
+        <span class="grow"></span>
+        <button class="btn btn-sm btn-quiet" hx-post="/jobs/local/cancel" hx-target="#local" hx-swap="outerHTML">Stop</button>
+      {% else %}
+        <strong>{{ progress.message }}</strong>
+      {% endif %}
+    </div>
+    {% if progress.kind == "scan" %}
+      <div class="lp-bar"><i style="width: {{ ((progress.done or 0) * 100 / (progress.total or 1)) | round | int }}%"></i></div>
+      <div class="muted xsmall">{% if progress.current %}Now: {{ progress.current | join(", ") }}{% endif %}{% if progress.message and progress.done %} · last: {{ progress.message }}{% endif %}</div>
+    {% endif %}
+  {% else %}
+    <div class="lp-row">{% include "partials/icon_check.svg" %}<span>{{ progress.message }}</span></div>
+    {% if reload %}<div hx-get="/jobs/local" hx-trigger="load" hx-target="#local" hx-swap="outerHTML"></div>{% endif %}
+  {% endif %}
+</div>

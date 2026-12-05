@@ -41,7 +41,10 @@ class SearchSpec:
     min_pay: Optional[int] = None  # per year; hourly pay is counted as x2080
     posted_within_days: Optional[int] = None
     exclude_experience: list[str] = field(default_factory=lambda: list(DEFAULT_EXCLUDE_EXPERIENCE))
-    sources: list[str] = field(default_factory=lambda: ["watchlist"])  # watchlist | apify
+    sources: list[str] = field(default_factory=lambda: ["watchlist"])  # watchlist | discover | apify | local
+    # Local organizations title things their own way ("Youth Program Assistant", "Communications Intern"), so their
+    # postings skip the title keyword lists unless this is off. Excluded words still apply.
+    local_any_title: bool = True
     companies: list[int] = field(default_factory=list)  # watchlist ids; empty = every company with a feed
     apify_max_results: int = 25
     apify_runs_per_day: int = 1  # LinkedIn runs allowed per day for this search (0 = no limit)
@@ -129,11 +132,17 @@ def _place_match(location: str, wanted: str) -> bool:
     return bool(code and re.search(r",\s*" + code + r"\b", location or ""))
 
 
+def is_local_posting(job: Job) -> bool:
+    """Found on a local organization's own website (Jobs > Local), alone or merged with another source's copy."""
+    return job.source == "local" or any(s.source == "local" for s in job.sources)
+
+
 def evaluate(job: Job, spec: SearchSpec, years_required: Optional[int] = None,
              now: Optional[datetime] = None, employees: Optional[int] = None) -> Evaluation:
     hidden, notes, points = [], [], []
 
-    if spec.include_keywords and not any(_title_matches(job.title, k) for k in spec.include_keywords):
+    any_title = spec.local_any_title and is_local_posting(job)
+    if spec.include_keywords and not any_title and not any(_title_matches(job.title, k) for k in spec.include_keywords):
         hidden.append("title doesn't contain any of the keywords")
     from .student import current
     if spec.high_school_only and current().high_school and not any(f.key in ("hs_ok", "pitch") for f in job.flags):  # pitch candidates stay (small companies)
@@ -149,7 +158,7 @@ def evaluate(job: Job, spec: SearchSpec, years_required: Optional[int] = None,
             hidden.append(f"company has about {employees} people (under {spec.min_employees})")
         elif spec.max_employees and employees > spec.max_employees:
             hidden.append(f"company has about {employees} people (over {spec.max_employees})")
-    if spec.require_keywords and not any(_has_word(job.title, k) for k in spec.require_keywords):
+    if spec.require_keywords and not any_title and not any(_has_word(job.title, k) for k in spec.require_keywords):
         hidden.append("title doesn't contain any of: " + ", ".join(spec.require_keywords))
     bad = next((k for k in spec.exclude_keywords if _has_word(job.title, k)), None)
     if bad:

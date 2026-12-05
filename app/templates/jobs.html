@@ -8,13 +8,16 @@
       <p class="muted">Saved searches over your companies' job boards{% if apify_configured %} and LinkedIn{% endif %}. Nothing is applied to automatically.</p>
     </div>
     <nav class="seg" aria-label="Jobs sections">
-      <a class="seg-opt {% if tab != 'watchlist' %}active{% endif %}" href="/jobs">{% include "partials/icon_jobs.svg" %}Searches</a>
+      <a class="seg-opt {% if tab not in ['watchlist', 'local'] %}active{% endif %}" href="/jobs">{% include "partials/icon_jobs.svg" %}Searches</a>
+      <a class="seg-opt {% if tab == 'local' %}active{% endif %}" href="/jobs?tab=local">{% include "partials/icon_globe.svg" %}Local</a>
       <a class="seg-opt {% if tab == 'watchlist' %}active{% endif %}" href="/jobs?tab=watchlist">{% include "partials/icon_building.svg" %}Watchlist</a>
     </nav>
   </div>
 
   {% if tab == "watchlist" %}
     {% include "partials/watchlist.html" %}
+  {% elif tab == "local" %}
+    {% include "partials/local.html" %}
   {% else %}
   <div class="jobs-layout">
     <aside id="search-list" aria-label="Saved searches"
@@ -93,6 +96,22 @@
               tr.classList.toggle("is-dismissed", ev.detail.state === "dismissed"); apply(); }
   });
 
+  /* ---- Local tab: suggestion kind filter and select-all ---- */
+  document.addEventListener("change", (ev) => {
+    const box = ev.target.closest("#local");
+    if (!box) return;
+    if (ev.target.matches("[data-kind-filter]")) {
+      const kind = ev.target.value;
+      box.querySelectorAll("tr[data-kind]").forEach(tr => { tr.hidden = !!kind && tr.dataset.kind !== kind; });
+    }
+    if (ev.target.matches("[data-check-all]")) {
+      box.querySelectorAll("tr[data-kind]").forEach(tr => {
+        const cb = tr.querySelector("input[name=org]");
+        if (cb && !tr.hidden) cb.checked = ev.target.checked;
+      });
+    }
+  });
+
   /* ---- results: quick filters, company, text, sort ---- */
   let sortKey = "score", sortDir = -1;
   function apply() {
@@ -117,7 +136,9 @@
       if (ok) shown++;
     });
     const tbody = box.querySelector("tbody");
+    const nearFirst = on("nearfirst");
     rows.sort((a, b) => {
+      if (nearFirst && a.dataset.local !== b.dataset.local) return a.dataset.local === "1" ? -1 : 1;
       const x = a.dataset[sortKey] || "", y = b.dataset[sortKey] || "";
       const nx = parseFloat(x), ny = parseFloat(y);
       const cmp = (!isNaN(nx) && !isNaN(ny)) ? nx - ny : x.localeCompare(y);
@@ -144,7 +165,7 @@
     }
     if (ev.target.closest(".job-results [data-filter-reset]")) {
       const box = document.querySelector(".job-results");
-      box.querySelectorAll("[data-quick]").forEach(i => { i.checked = false; });
+      box.querySelectorAll("[data-quick]:not([data-quick=nearfirst])").forEach(i => { i.checked = false; });
       box.querySelector("[data-company-filter]").value = "";
       box.querySelector("[data-text-filter]").value = "";
       apply();

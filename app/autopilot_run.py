@@ -142,7 +142,7 @@ class Autopilot:
             self._save_run(run_id, "done")
             return self._get(run_id)
         steps = [("discover", self.step_discover), ("sizes", self.step_sizes), ("boards", self.step_boards),
-                 ("searches", self.step_searches)] if kind != "catch-up" else []
+                 ("local", self.step_local), ("searches", self.step_searches)] if kind != "catch-up" else []
         steps += [("redrafts", self.step_redrafts), ("scores", self.step_scores), ("auto_save", self.step_auto_save),
                   ("app_drafts", self.step_app_drafts), ("contacts", self.step_contacts), ("cold", self.step_cold),
                   ("outreach_drafts", self.step_outreach_drafts), ("maintenance", self.step_maintenance)]
@@ -305,6 +305,33 @@ class Autopilot:
         finally:
             client.close()
         self._log("boards", "ok", "companies with a Greenhouse/Lever/Ashby feed join the watchlist", added=added, no_feed=none)
+
+    # -- 3b. local organizations' own sites (weekly) ---------------------------------------------------------------------
+    def step_local(self) -> None:
+        from jobsearch.student import current
+        from storage.local_repo import LocalRepo
+        from .jobs import local_scans
+        if not (self.s.source_local or self.s.source_osm):
+            self._log("local", "skipped", "local sources are off")
+            return
+        repo, who, notes = LocalRepo(), current(), []
+        repo.seed_starter_once(who.home_state)
+        if local_scans.busy():
+            self._log("local", "skipped", "a scan started from the website is still running")
+            return
+        if self.s.source_osm and who.home_state and who.home_cities and repo.osm_due():
+            state = local_scans.map_lookup_now(who.home_state, [c.title() for c in who.home_cities if c != "twin cities"])
+            notes.append(state.get("message", ""))
+        scanned = found = 0
+        if self.s.source_local:
+            due = repo.due_for_scan()[: max(0, self.s.local_sites_per_run)]
+            if due:
+                state = local_scans.scan_now([r.id for r in due])
+                scanned, found = state.get("done", 0), state.get("found", 0)
+            left = len(repo.due_for_scan())
+            if left:
+                notes.append(f"{left} more sites wait for the next run")
+        self._log("local", "ok", "; ".join(n for n in notes if n), sites=scanned, opportunities=found)
 
     # -- 4. searches -----------------------------------------------------------------------------------------------------
     def step_searches(self) -> None:
