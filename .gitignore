@@ -1,6 +1,6 @@
 # your own keys, database, resumes, caches and backups never go in the repo
 .env
-data/
+/data/
 dist/
 *.db
 *.db-journal
