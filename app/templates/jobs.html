@@ -4,10 +4,11 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Jobs</h1>
+      <span class="eyebrow">Jobs</span>
+      <h1>Jobs <span class="accent-word">for you.</span></h1>
       <p class="muted">Saved searches over your companies' job boards{% if apify_configured %} and LinkedIn{% endif %}. Nothing is applied to automatically.</p>
     </div>
-    <nav class="seg" aria-label="Jobs sections">
+    <nav class="seg" aria-label="Jobs sections" data-tour="jobs-tabs">
       <a class="seg-opt {% if tab not in ['watchlist', 'local'] %}active{% endif %}" href="/jobs">{% include "partials/icon_jobs.svg" %}Searches</a>
       <a class="seg-opt {% if tab == 'local' %}active{% endif %}" href="/jobs?tab=local">{% include "partials/icon_globe.svg" %}Local</a>
       <a class="seg-opt {% if tab == 'watchlist' %}active{% endif %}" href="/jobs?tab=watchlist">{% include "partials/icon_building.svg" %}Watchlist</a>
@@ -20,7 +21,7 @@
     {% include "partials/local.html" %}
   {% else %}
   <div class="jobs-layout">
-    <aside id="search-list" aria-label="Saved searches"
+    <aside id="search-list" aria-label="Saved searches" data-tour="search-list"
            hx-get="/jobs/searches/list{% if selected %}?selected={{ selected.id }}{% endif %}" hx-trigger="searchesChanged from:body">
       {% include "partials/job_search_list.html" %}
     </aside>
@@ -34,7 +35,8 @@
             <div class="sh-title">{{ selected.name }}</div>
             <div class="muted small">{% if selected.last_run_at %}Last run {{ selected.last_run_at | ago }}{% else %}Not run yet{% endif %}{% if selected.auto_run %} · in the daily run{% endif %}</div>
             <div class="chip-row sh-criteria">
-              {% for k in spec.include_keywords %}<span class="tag">{{ k }}</span>{% endfor %}
+              {% for k in spec.include_keywords[:12] %}<span class="tag">{{ k }}</span>{% endfor %}
+              {% if spec.include_keywords | length > 12 %}<span class="tag more-chip" title="{{ spec.include_keywords[12:] | join(', ') }}">+{{ spec.include_keywords | length - 12 }} more titles</span>{% endif %}
               {% if spec.require_keywords %}<span class="tag">+ {{ spec.require_keywords | join(" / ") }}</span>{% endif %}
               {% if spec.high_school_only %}<span class="flag flag-good">High school OK only</span>{% endif %}
               {% if spec.no_degree_only %}<span class="flag flag-good">No degree requirement</span>{% endif %}
@@ -153,6 +155,24 @@
     box.querySelector("[data-filter-count]").textContent = active ? `${active} on` : "";
     box.querySelector("[data-filter-reset]").hidden = !active;
   }
+  /* Cards or table: same rows, styled by .as-cards; the choice is remembered. */
+  function setView(view) {
+    const box = document.querySelector(".job-results");
+    if (!box) return;
+    box.classList.toggle("as-cards", view !== "table");
+    box.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === (view === "table" ? "table" : "cards"))));
+    try { localStorage.setItem("jobs-view", view); } catch (e) {}
+  }
+  const savedView = () => { try { return localStorage.getItem("jobs-view") || "cards"; } catch (e) { return "cards"; } };
+  document.body.addEventListener("htmx:afterSwap", () => setView(savedView()));
+  document.addEventListener("DOMContentLoaded", () => setView(savedView()));
+  document.addEventListener("click", (ev) => { const b = ev.target.closest(".job-results [data-view]"); if (b) setView(b.dataset.view); });
+  document.addEventListener("change", (ev) => {
+    if (ev.target.matches(".job-results [data-sort-select]")) {
+      sortKey = ev.target.value;
+      sortDir = sortKey === "title" ? 1 : -1;
+    }
+  });
   document.addEventListener("change", (ev) => { if (ev.target.closest(".job-results .job-toolbar")) apply(); });
   document.addEventListener("input", (ev) => { if (ev.target.matches("[data-text-filter]")) apply(); });
   document.addEventListener("click", (ev) => {

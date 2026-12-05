@@ -44,14 +44,14 @@
 (() => {
   const root = document.documentElement;
   const mark = () => {
-    const pop = root.dataset.pop || "pink", theme = root.dataset.theme === "dark" ? "dark" : "light";
+    const pop = root.dataset.pop || "apricot", theme = root.dataset.theme === "dark" ? "dark" : "light";
     document.querySelectorAll("[data-pop-choice]").forEach(b => b.setAttribute("aria-checked", b.dataset.popChoice === pop));
     document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-checked", b.dataset.themeChoice === theme));
   };
   document.querySelectorAll("[data-pop-choice]").forEach(b => b.addEventListener("click", () => {
     const pop = b.dataset.popChoice;
-    if (pop === "pink") delete root.dataset.pop; else root.dataset.pop = pop;
-    try { localStorage.setItem("pop", pop === "pink" ? "" : pop); } catch (e) {}
+    if (pop === "apricot") delete root.dataset.pop; else root.dataset.pop = pop;
+    try { localStorage.setItem("pop", pop === "apricot" ? "" : pop); } catch (e) {}
     mark();
   }));
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.addEventListener("click", () => {

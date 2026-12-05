@@ -1,0 +1,6 @@
+<div class="wl-actions">
+  <button class="btn btn-quiet" type="submit" formaction="/welcome/{{ step }}/back" formnovalidate>Back</button>
+  <span class="grow"></span>
+  {% if skippable %}<button class="btn" type="submit" name="skip" value="1" formnovalidate>Skip for now</button>{% endif %}
+  <button class="btn primary btn-lg" type="submit">{% if last %}Finish and show me around{% else %}Continue{% endif %}</button>
+</div>

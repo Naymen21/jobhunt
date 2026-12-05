@@ -25,9 +25,8 @@ TABS = [("profile", "Profile"), ("resumes", "Resumes"), ("answers", "Answer bank
         ("keys", "Keys & usage"), ("appearance", "Appearance")]
 
 # Pop accent choices (light, dark). The pick is stored in this browser only, like the light/dark theme.
-POPS = [("pink", "Pink", "#ff85a1", "#ff85a1"), ("red", "Red", "#c1121f", "#c1121f"),
-        ("rose", "Dusty rose", "#e5989b", "#e5989b"), ("steel", "Steel blue", "#669bbc", "#669bbc"),
-        ("maroon", "Maroon", "#780000", "#780000")]
+POPS = [("apricot", "Apricot", "#F29A5C", "#F6AF7C"), ("marigold", "Marigold", "#F5B21A", "#F5B21A"),
+        ("sage", "Sage", "#8FC9A9", "#8FC9A9"), ("berry", "Berry", "#D9577A", "#E77A97")]
 
 # Keys this project reads from .env. Values are never shown or editable here.
 KEYS = [

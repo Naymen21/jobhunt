@@ -4,12 +4,13 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Applications</h1>
+      <span class="eyebrow">Applications</span>
+      <h1>Your <span class="accent-word">applications.</span></h1>
       <p class="muted">Saved jobs move left to right. You write the final version and submit every application yourself.</p>
     </div>
     <a class="btn" href="/jobs">{% include "partials/icon_jobs.svg" %}Find more jobs</a>
   </div>
-  <div id="app-board" hx-get="/applications/board" hx-trigger="appsChanged from:body" hx-swap="innerHTML">
+  <div id="app-board" data-tour="app-board" hx-get="/applications/board" hx-trigger="appsChanged from:body" hx-swap="innerHTML">
     {% include "partials/app_board.html" %}
   </div>
 </div>

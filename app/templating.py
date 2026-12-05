@@ -56,7 +56,22 @@ def _student():
     return current()
 
 
+def _me() -> dict:
+    """Your name and initials for the top bar's profile button."""
+    from storage.jobs_repo import JobRepo
+    name = (JobRepo().profile().name or "").strip()
+    initials = "".join(w[0] for w in name.split()[:2]).upper() or "?"
+    return {"name": name, "first": name.split()[0] if name else "", "initials": initials}
+
+
+# The top bar: main sections, then Finder's tools in its menu.
+TOP_NAV = [("review", "Review", "/review"), ("jobs", "Jobs", "/jobs"), ("applications", "Applications", "/applications"),
+           ("outreach", "Outreach", "/outreach")]
+FINDER_MENU = [("finder", "Find people", "/finder#company"), ("verifier", "Verify an email", "/finder#verifier"),
+               ("bulk", "Bulk find", "/finder#bulk"), ("history", "History", "/finder#history")]
+
 templates.env.globals["platform"] = _platform
+templates.env.globals["me"] = _me
 templates.env.globals["student"] = _student
 
 CHECK_LABELS = {
@@ -147,7 +162,7 @@ templates.env.filters["avatar_class"] = avatar_class
 templates.env.filters["tier"] = score_tier
 templates.env.filters["shorturl"] = shorturl
 templates.env.filters["fromjson"] = fromjson
-templates.env.globals.update(NAV=NAV, NAV_GROUPS=NAV_GROUPS, CHECK_LABELS=CHECK_LABELS, static_url=static_url)
+templates.env.globals.update(NAV=NAV, NAV_GROUPS=NAV_GROUPS, TOP_NAV=TOP_NAV, FINDER_MENU=FINDER_MENU, CHECK_LABELS=CHECK_LABELS, static_url=static_url)
 templates.env.filters["ago"] = ago
 templates.env.filters["since"] = since
 templates.env.filters["localtime"] = localtime

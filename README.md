@@ -64,6 +64,10 @@ to `data/app.log`.
 
 ## How it fits together
 
+- **First launch:** a five-step setup (resume, about you, school, links and about-you, the fields you're after). Only
+  the essentials are required; the resume fills most of the rest in (read by plain code on your computer). The fields
+  you pick become saved searches. Then a short guided tour shows where everything is; replay it with **?** in the top bar.
+
 - **Jobs:** saved searches over public Greenhouse / Lever / Ashby job feeds, Simplify's internship list, Hacker News
   "Who is hiring", and optionally LinkedIn public listings through Apify. Filters for title, location, work mode, pay,
   company size and **who can apply** (judged for your level). Postings that rule you out are tagged with the exact

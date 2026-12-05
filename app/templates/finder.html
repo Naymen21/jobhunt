@@ -6,7 +6,8 @@
 {# --- Finder: by company / by name -------------------------------------------------- #}
 <div class="page-head" data-head="finder">
   <div>
-    <h1>Finder</h1>
+    <span class="eyebrow">Finder</span>
+    <h1>Find the <span class="accent-word">right</span> people.</h1>
     <p class="muted">Find the people at a company, or one person's email.</p>
   </div>
   <div class="seg" role="tablist" data-finder-switch>
@@ -223,7 +224,7 @@
     document.querySelectorAll("[data-bulk-pane]").forEach(p => { p.hidden = p.dataset.bulkPane !== btn.dataset.bulkTab; });
   }));
 
-  /* ---- Panels: the URL hash picks one, so the rail links and the back button work ---- */
+  /* ---- Panels: the URL hash picks one, so the top bar's Finder menu and the back button work ---- */
   const panels = [...document.querySelectorAll("[data-panel]")].map(p => p.dataset.panel);
   const navFor = {company: "finder", name: "finder", verifier: "verifier", bulk: "bulk", history: "history"};
   function showPanel(name) {
@@ -231,12 +232,14 @@
     document.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== name; });
     document.querySelectorAll("[data-head]").forEach(h => { h.hidden = h.dataset.head !== navFor[name]; });
     document.querySelectorAll("[data-tab]").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
-    document.querySelectorAll(".side-nav [data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === navFor[name]));
+    const menuFor = {finder: "#company", verifier: "#verifier", bulk: "#bulk", history: "#history"};
+    document.querySelectorAll(".appbar-pop a").forEach(a => a.classList.toggle("active", a.getAttribute("href").endsWith(menuFor[navFor[name]])));
+    document.querySelectorAll(".appbar-menu[open]").forEach(d => { d.open = false; });
     if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
   }
   document.querySelectorAll("[data-tab]").forEach(t => t.addEventListener("click", () => showPanel(t.dataset.tab)));
   window.addEventListener("hashchange", () => showPanel(location.hash.slice(1)));
-  document.querySelector('.side-nav [data-nav="finder"]').addEventListener("click", (ev) => {
+  document.querySelector('.appbar-pop a[href$="#company"]')?.addEventListener("click", (ev) => {
     const open = location.hash.slice(1);
     if (open === "company" || open === "name") ev.preventDefault();  // keep the Finder mode that was open
   });

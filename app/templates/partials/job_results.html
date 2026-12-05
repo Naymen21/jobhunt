@@ -11,7 +11,7 @@
 {% if li and li.status in ["skipped", "refused", "error", "not_configured"] %}
 <div class="notice {% if li.status != 'skipped' %}warn{% endif %}"><strong>LinkedIn {{ "was skipped" if li.status == "skipped" else "didn't run" }} in the last run:</strong> {{ li.message }}</div>
 {% endif %}
-<div class="job-results">
+<div class="job-results as-cards">
   <div class="table-card">
     <div class="job-toolbar" aria-label="Narrow results">
       <div class="tb-row">
@@ -21,6 +21,13 @@
           {% if counts.new %}<span class="pop-pill" title="Found for the first time by the latest run">{{ counts.new }} new</span>{% endif %}
         </div>
         <span class="grow"></span>
+        <select data-sort-select class="compact-select" aria-label="Sort by">
+          <option value="score">Best match</option><option value="posted">Newest</option>
+          <option value="paymax">Highest pay</option><option value="title">Title A–Z</option>
+        </select>
+        <div class="view-switch" role="group" aria-label="Show results as">
+          <button type="button" data-view="cards" aria-pressed="true">Cards</button><button type="button" data-view="table" aria-pressed="false">Table</button>
+        </div>
         <input class="table-search" type="search" data-text-filter placeholder="Search title, company, location" aria-label="Filter jobs">
         <select data-company-filter class="compact-select" aria-label="Company">
           <option value="">All companies</option>

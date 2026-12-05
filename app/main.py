@@ -13,7 +13,7 @@ from storage.jobs_repo import JobRepo
 
 from .jobs import bulk_jobs, job_runs, jobs
 from .outreach_worker import OutreachWorker
-from .routes import applications, cold, dashboard, finder, local, outreach, placeholders, review, settings
+from .routes import applications, cold, dashboard, finder, local, outreach, placeholders, review, settings, welcome
 from .routes import jobs as jobs_routes
 
 
@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Job Hunt", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+app.include_router(welcome.router)
 app.include_router(review.router)
 app.include_router(dashboard.router)
 app.include_router(finder.router)
@@ -43,6 +44,16 @@ app.include_router(cold.router)  # before outreach: /outreach/{contact_id} would
 app.include_router(outreach.router)
 app.include_router(settings.router)
 app.include_router(placeholders.router)
+
+
+@app.middleware("http")
+async def first_launch(request, call_next):
+    """Until setup is finished, opening any page goes to /welcome (htmx calls, files and /welcome itself pass)."""
+    path = request.url.path
+    if (request.method == "GET" and not request.headers.get("HX-Request") and not path.startswith(("/welcome", "/static"))
+            and "." not in path.rsplit("/", 1)[-1] and not welcome.done()):
+        return RedirectResponse("/welcome", status_code=303)
+    return await call_next(request)
 
 
 @app.get("/", include_in_schema=False)

@@ -4,13 +4,14 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <h1>Outreach</h1>
+      <span class="eyebrow">Outreach</span>
+      <h1>Reach out, <span class="accent-word">politely.</span></h1>
       <p class="muted">{% if view == "companies" %}Small companies to email directly, no posting needed: pick one, pick a founder or
         engineering lead, and <code>/draft-outreach</code> writes a cold pitch for you to review.{% else %}Emails to people at the
         companies you're applying to, and cold pitches.{% endif %} Nothing sends until you approve it, and sending
         follows your daily limits on weekdays 8am–5pm.</p>
     </div>
-    <nav class="seg" aria-label="Outreach sections">
+    <nav class="seg" aria-label="Outreach sections" data-tour="outreach-tabs">
       <a class="seg-opt {% if view != 'companies' %}active{% endif %}" href="/outreach">{% include "partials/icon_people.svg" %}People</a>
       <a class="seg-opt {% if view == 'companies' %}active{% endif %}" href="/outreach?view=companies">{% include "partials/icon_building.svg" %}Find companies</a>
     </nav>
