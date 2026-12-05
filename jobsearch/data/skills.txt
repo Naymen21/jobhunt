@@ -1,0 +1,345 @@
+# Skills recognised in job postings and resumes (jobsearch/match.py). One skill per line.
+#   name|other spelling|...   the first name is what's shown; matching ignores case
+#   =Name                     match this spelling with exactly this case (for words that are also plain English:
+#                             "Go" the language vs "go to the store", "R" vs "R&D", "REST" vs "the rest")
+#   ~name                     a generic/soft skill: counts a quarter as much as a technical one
+# Matching treats + # . / & - as part of a word, so "c" never matches inside "c++", "c#" or "R&D".
+# Keep names lowercase unless the case matters (Go, R, C/C++), so resumes and postings compare cleanly.
+
+# --- programming languages ---
+python
+java
+=JavaScript|javascript|=JS
+typescript
+c++|cpp
+c#|=C Sharp
+=C/C++|=C programming|=C language|=ANSI C|=Embedded C
+=Go|=Golang|golang
+=Rust
+=Swift
+kotlin
+ruby on rails|=Rails|ruby programming
+php
+=Perl
+scala
+=R|=R programming|=RStudio
+matlab
+julia programming|julia language
+=Dart
+lua
+haskell
+=OCaml|ocaml
+elixir
+assembly language|x86 assembly|arm assembly|=MIPS
+bash|shell scripting|shell script|zsh
+powershell
+sql
+=SAS
+=Fortran|fortran
+=Solidity|solidity
+=Lisp|=Racket
+
+# --- web and apps ---
+html|html5
+css|css3
+=React|react.js|reactjs|react native
+=Angular|angular.js|angularjs
+=Vue|vue.js|vuejs
+=Svelte|svelte
+next.js|nextjs
+node.js|nodejs|=Node
+=Express.js|express.js|expressjs
+django
+=Flask
+fastapi
+spring boot
+.net|=ASP.NET|asp.net|dotnet
+tailwind|tailwind css
+=REST|rest api|rest apis|restful
+graphql
+grpc
+websockets|websocket
+ios development|=iOS
+android development|=Android
+flutter
+=SwiftUI|swiftui
+=Xcode|xcode
+android studio
+unity|unity3d
+unreal|unreal engine|=UE5|=UE4
+=Godot|godot
+opengl
+vulkan
+directx
+webgl
+three.js|threejs
+figma
+=Photoshop|photoshop
+=Blender
+wordpress
+
+# --- tools, cloud and infrastructure ---
+git
+github
+gitlab
+linux
+unix
+docker
+kubernetes|=K8s|k8s
+aws|amazon web services|=EC2|=S3|=Lambda
+azure|microsoft azure
+gcp|google cloud|google cloud platform
+terraform
+ansible
+ci/cd|continuous integration|continuous deployment|=CI|github actions|jenkins
+nginx
+postgresql|postgres
+mysql
+sqlite
+mongodb
+redis
+nosql
+=DynamoDB|dynamodb
+elasticsearch
+=Firebase|firebase
+=Supabase|supabase
+kafka
+rabbitmq
+microservices
+distributed systems
+cloud computing
+serverless
+=DevOps|devops
+=SRE|site reliability
+networking|computer networking|computer networks
+tcp/ip|=TCP|=UDP|=DNS|=HTTP
+active directory
+=VMware|vmware|virtualization
+jira
+confluence
+agile
+scrum
+=Excel|microsoft excel|ms excel
+=Microsoft Office|microsoft office|ms office|microsoft 365
+google sheets|google workspace
+=VS Code|vs code|visual studio code|visual studio
+
+# --- computer science fundamentals ---
+algorithms
+data structures
+object-oriented programming|object oriented programming|=OOP
+operating systems
+computer architecture
+compilers
+databases|database design
+software testing|unit testing|unit tests|=pytest|=JUnit|test automation
+debugging
+system design
+concurrency|multithreading|parallel programming
+functional programming
+discrete math|discrete mathematics
+linear algebra
+calculus
+probability
+statistics|statistical analysis|statistical modeling
+=API|=APIs|api design
+
+# --- data science and analytics ---
+pandas
+numpy
+scipy
+scikit-learn|sklearn|scikit learn
+matplotlib
+seaborn
+plotly
+jupyter|jupyter notebook|jupyter notebooks
+data analysis|data analytics
+data visualization|data visualisation
+data cleaning|data wrangling
+data modeling|data modelling
+tableau
+power bi|powerbi
+looker
+=Spark|apache spark|pyspark
+hadoop
+=Hive|apache hive
+airflow|apache airflow
+=dbt|dbt
+snowflake
+databricks
+bigquery
+redshift
+etl|=ELT|data pipelines|data pipeline
+data engineering
+data warehousing|data warehouse
+a/b testing|ab testing|experimentation
+regression|regression analysis
+time series|time-series
+hypothesis testing
+=SPSS|spss
+=Stata|stata
+=GIS|=ArcGIS|arcgis|=QGIS|qgis
+bioinformatics
+web scraping|beautifulsoup|scrapy
+
+# --- AI and machine learning ---
+machine learning|=ML
+deep learning
+neural networks|neural network
+artificial intelligence|=AI
+pytorch
+tensorflow
+keras
+=JAX
+hugging face|huggingface
+natural language processing|=NLP
+computer vision
+opencv
+large language models|=LLM|=LLMs
+generative ai|=GenAI|genai
+prompt engineering
+retrieval-augmented generation|=RAG
+langchain
+reinforcement learning
+transformer models|transformer architecture
+convolutional neural networks|=CNN|=CNNs
+recommender systems|recommendation systems
+=MLOps|mlops
+model deployment
+feature engineering
+=XGBoost|xgboost|lightgbm
+=CUDA|cuda
+robotics
+=ROS|=ROS2|robot operating system
+slam
+autonomous systems|autonomous vehicles
+speech recognition
+=OpenAI API|openai api
+
+# --- cybersecurity ---
+cybersecurity|cyber security|information security|=InfoSec
+network security
+penetration testing|pentesting|pen testing
+ethical hacking
+vulnerability assessment|vulnerability scanning|vulnerability management
+threat modeling|threat modelling
+incident response
+digital forensics
+malware analysis
+reverse engineering
+cryptography|encryption
+=OWASP|owasp
+web application security|application security|=AppSec
+cloud security
+wireshark
+nmap
+metasploit
+burp suite|burpsuite|=Burp
+=Kali Linux|kali linux|=Kali
+ghidra
+=IDA Pro|ida pro
+=SIEM|siem
+splunk
+=IDS|=IPS|intrusion detection|intrusion prevention
+firewalls|firewall
+=IAM|identity and access management
+zero trust
+=NIST|nist
+=SOC 2|soc 2|iso 27001
+=CTF|capture the flag
+=Security+|comptia security+|=CompTIA|comptia a+|comptia network+
+=CISSP|=CEH|=OSCP
+=Snort|snort|suricata
+=YARA|yara
+=PKI|=TLS|=SSL
+=VPN|vpn
+
+# --- hardware, electronics and semiconductors ---
+verilog
+systemverilog
+vhdl
+=FPGA|fpga|fpgas
+=ASIC|asic
+=RTL|=RTL design
+=UVM|universal verification methodology
+design verification|functional verification
+digital design|digital logic|digital circuits
+analog design|analog circuits|analog circuit design
+mixed-signal|mixed signal
+circuit design|circuit analysis
+=VLSI|vlsi
+=CMOS|cmos
+physical design|place and route
+static timing analysis|=STA
+=DFT|design for test|design for testability
+=Cadence|cadence virtuoso|=Virtuoso
+=Synopsys|synopsys
+=SPICE|ltspice|hspice|=PSpice
+=Vivado|vivado|=Quartus|quartus
+semiconductor physics|semiconductor devices|semiconductor fabrication|semiconductors
+device physics
+cleanroom|clean room
+lithography|photolithography
+=CVD|=PVD|thin film|thin films
+etching|=Etch
+metrology
+=SEM|scanning electron microscope|=TEM|=AFM
+yield analysis|yield engineering|yield enhancement
+failure analysis
+=JMP|jmp
+statistical process control|=SPC
+design of experiments
+advanced packaging|semiconductor packaging|chip packaging
+materials science
+microfabrication|nanofabrication
+=MEMS|mems
+photonics|optics
+=RF|=RF design|radio frequency
+power electronics
+signal processing|=DSP|digital signal processing
+control systems|controls engineering
+embedded systems|embedded software|embedded programming
+firmware
+microcontrollers|microcontroller|=MCU
+=RTOS|rtos|freertos
+=ARM|arm cortex
+=RISC-V|risc-v
+=I2C|=SPI|=UART|=CAN bus
+arduino
+raspberry pi
+=PCB|pcb design|printed circuit board
+altium|altium designer
+kicad
+eagle cad
+oscilloscope|oscilloscopes
+multimeter
+soldering
+=LabVIEW|labview
+simulink
+=CAD|solidworks|autocad|=Fusion 360|fusion 360
+3d printing
+computer engineering
+electrical engineering
+=GPU|=GPUs|gpu programming
+quantum computing|=Qiskit|qiskit
+
+# --- generic / soft skills (count a quarter as much) ---
+~communication|communication skills|written communication|verbal communication
+~teamwork|team player|collaboration|collaborative
+~leadership
+~problem solving|problem-solving
+~critical thinking
+~attention to detail|detail-oriented|detail oriented
+~time management
+~organizational skills|organized
+~adaptability|adaptable
+~creativity
+~customer service
+~public speaking|presentation skills|presenting
+~project management
+~self-motivated|self-starter|self starter
+~curiosity|curious
+~research|research skills
+~technical writing|documentation
+~mentoring|tutoring
+~bilingual|=Spanish|=Mandarin|=Hindi|=French
