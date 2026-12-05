@@ -57,7 +57,8 @@ If a request conflicts with them, stop and ask instead of working around them.
 - Python 3.11+ in the project venv: `.venv\Scripts\python` on Windows, `.venv/bin/python` on Mac/Linux.
   `setup.bat` / `setup.command` create it.
 - Run: `Start jobhunt.bat` (Windows) or `Start jobhunt.command` (Mac), or the venv Python with `run.py`
-  (http://127.0.0.1:8000, localhost only).
+  (http://127.0.0.1:8000, localhost only). On a Mac, `jobhunt.app` (built by `scripts/build_mac_app.sh`, which
+  `setup.command` runs) shows the same site in a native window via `desktop.py` (pywebview); it adds no logic of its own.
   Tests: `<venv python> -m pytest -q`. Tests use fixtures and fake servers, never live sites.
 - Outbound port 25 is blocked on most home networks: `SMTP_TRANSPORT=disabled` by default. Confidence must come from evidence.
 - Crawling: obey robots.txt, slow and polite, identifying User-Agent. Never scrape search engine results pages.

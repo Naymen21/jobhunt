@@ -16,3 +16,5 @@ pypdf==6.21.4
 # phase 4: cover letter export
 fpdf2==2.9.0
 python-docx==1.2.0
+# Mac app window (desktop.py / jobhunt.app)
+pywebview==6.2.1; sys_platform == "darwin"

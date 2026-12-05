@@ -38,7 +38,18 @@ so it can't run up an API bill. AI work only goes through Claude Code on your su
 1. Unzip the folder (e.g. into `Documents`).
 2. Open Terminal, `cd` into the folder and run `chmod +x setup.command "Start jobhunt.command" scripts/*.sh` once, then
    `./setup.command`. (Or right-click `setup.command` → Open; macOS asks once because the file is downloaded.)
-3. Double-click **`Start jobhunt.command`** (or run `./"Start jobhunt.command"`). Your browser opens the site.
+   Setup also builds the **jobhunt app** into your Applications folder (`~/Applications/jobhunt.app`).
+3. Open **jobhunt** from Spotlight (⌘ Space, type "jobhunt") or Launchpad. It opens in its own window with its own Dock
+   icon, no Terminal or browser tab needed; closing the window stops it. To keep it in the Dock: right-click its Dock
+   icon → Options → Keep in Dock.
+   Prefer your browser? Double-click **`Start jobhunt.command`** instead; both use the same data.
+
+**About the Mac app.** It's a small launcher that runs the code in *this* folder, so your `.env` and `data/` stay here
+and `git pull` updates the app too. If you move the folder, run `./scripts/build_mac_app.sh` again
+(`--remove` deletes the app). With Apple's free command line tools installed (`xcode-select --install`) you get the
+native version; without them, an AppleScript version that works the same but shows as "python" in the Dock. Job and
+company links open in your normal browser; downloads (cover letters, CSVs) go to Downloads. Startup problems are logged
+to `data/app.log`.
 
 **Then, in the site**
 1. **Settings → Profile:** your name, school, **what you are** (high school, college, community college, graduate,

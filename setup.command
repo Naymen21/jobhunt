@@ -19,11 +19,17 @@ echo "Using $($PY --version)"
 mkdir -p data
 .venv/bin/python -c "from storage.db import init_db; init_db()"
 chmod +x "Start jobhunt.command" scripts/*.sh 2>/dev/null || true
+if [ "$(uname)" = "Darwin" ]; then ./scripts/build_mac_app.sh || echo "(Couldn't build jobhunt.app; 'Start jobhunt.command' still works.)"; fi
 if ! command -v claude >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/claude" ]; then
   echo ""
   echo "Claude Code isn't installed yet. The site works without it; AI drafts need it. Install and sign in with YOUR account:"
   echo "  curl -fsSL https://claude.ai/install.sh | bash   then run: claude   (and log in)"
 fi
 echo ""
-echo "Setup done. Double-click 'Start jobhunt.command' to open the site."
+if [ "$(uname)" = "Darwin" ]; then
+  echo "Setup done. Open jobhunt from Spotlight or Launchpad (it's in your Applications folder), or double-click"
+  echo "'Start jobhunt.command' to use it in your browser instead."
+else
+  echo "Setup done. Run ./\"Start jobhunt.command\" to open the site."
+fi
 read -p "Press Return to close."
