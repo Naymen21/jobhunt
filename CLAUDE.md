@@ -50,7 +50,10 @@ If a request conflicts with them, stop and ask instead of working around them.
   It stops cleanly at a usage limit and resumes after the reset; it never uses extra/paid usage, and it refuses to run
   if ANTHROPIC_API_KEY is present in the environment.
 - Discovery sources must be free, public and login-free, respect robots.txt, and not forbid automated access in their
-  terms (e.g. Wellfound is out).
+  terms (e.g. Wellfound is out). Approved for Jobs > Local: organizations' own websites (`jobsearch/local.py`, at most a
+  few pages per site per week, Crawl-delay honored) and the OpenStreetMap Overpass API (`jobsearch/osm.py`, one query a
+  week, credit "© OpenStreetMap contributors"). Idealist, Minnesota Council of Nonprofits, governmentjobs.com and
+  Handshake forbid or block bots: link to them only.
 - Logic lives in the `finder/` and `jobsearch/` engine packages (and later engine packages). The web app (`app/`) and CLI only
   call into it. No business logic in templates or routes.
 - Persistence is shared through `storage/`. The engine talks to it only through protocols, never imports it.

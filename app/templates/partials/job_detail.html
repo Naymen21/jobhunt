@@ -38,7 +38,7 @@
 <dl class="facts small">
   <div><dt>Location</dt><dd>{{ j.location or "Not stated" }}</dd></div>
   <div><dt>Posted</dt><dd>{% if j.posted_at %}{{ j.posted_at[:10] }} ({{ j.posted_at | ago }}){% else %}Not stated{% endif %}</dd></div>
-  <div><dt>Found on</dt><dd>{% for s in v.sources %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "apify": "LinkedIn"}.get(s.source, s.source) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
+  <div><dt>Found on</dt><dd>{% for s in v.sources %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "apify": "LinkedIn", "local": "the organization's website", "simplify": "Simplify", "hn": "Hacker News"}.get(s.source, s.source) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd></div>
   {% if j.apply_url and j.apply_url != j.url %}<div><dt>Apply page</dt><dd><a href="{{ j.apply_url }}" target="_blank" rel="noopener noreferrer">{{ j.apply_url | shorturl(46) }}</a></dd></div>{% endif %}
 </dl>
 

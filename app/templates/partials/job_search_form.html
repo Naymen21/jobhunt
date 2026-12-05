@@ -99,6 +99,16 @@
         <span><strong>Discover listings</strong><span class="muted small">Simplify's public internship list and Hacker News
           "Who is hiring" posts that mention interns. Free; refreshed once a day.</span></span>
       </label>
+      <label class="source-choice">
+        <input type="checkbox" name="sources" value="local" {% if "local" in spec.sources %}checked{% endif %}>
+        <span><strong>Local websites</strong><span class="muted small">Internships, youth programs and jobs posted on the own
+          websites of the local organizations you watch (Jobs &gt; Local). Free; each site is read once a week.</span></span>
+      </label>
+      <label class="source-choice sub-choice">
+        <input type="checkbox" name="local_any_title" {% if spec.local_any_title %}checked{% endif %}>
+        <span><strong>Local roles: any title</strong><span class="muted small">Local organizations name roles their own way
+          ("Communications Intern", "Teen Crew Member"), so their postings skip the title keywords above. Excluded words still apply.</span></span>
+      </label>
       <label class="source-choice {% if not apify_configured %}is-off{% endif %}">
         <input type="checkbox" name="sources" value="apify" {% if "apify" in spec.sources %}checked{% endif %}>
         <span><strong>LinkedIn (Apify)</strong>

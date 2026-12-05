@@ -199,6 +199,7 @@ def test_autopilot_cold_step(site, tmp_path, monkeypatch):
     CompanyRepo().set_size("Nobody Here Co", 11, "YC directory")  # smaller: ranked first
     finder_calls = []
     s = AutopilotSettings(source_yc=False, source_yc_small=False, source_builtin=False, source_hn=False, source_simplify=False,
+                          source_local=False, source_osm=False,
                           size_checks_per_day=0, board_checks_per_day=0, finder_searches_per_day=2, cold_per_day=1,
                           cold_filters={"keywords": "auto pitch, nobody here", "min_employees": 10, "max_employees": 60},
                           backup_dir=str(tmp_path / "b"), cap_outreach_drafts=0)

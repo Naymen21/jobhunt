@@ -59,7 +59,7 @@ to `data/app.log`.
 3. **Settings → Keys & usage:** shows which keys are set. Keys are never typed into the site: you add them to the
    `.env` file in this folder (the page shows its exact path and the steps for Gmail and Apify).
 4. Install Claude Code and sign in with your own account (`setup` prints the install command). Open a terminal in
-   this folder and run `claude`. The slash commands (`/score-jobs`, `/draft-applications`, `/draft-outreach`, ...)
+   this folder and run `claude`. The slash commands (`/score-jobs`, `/draft-applications`, `/draft-outreach`, `/read-pages`, ...)
    are already included.
 
 ## How it fits together
@@ -68,6 +68,15 @@ to `data/app.log`.
   "Who is hiring", and optionally LinkedIn public listings through Apify. Filters for title, location, work mode, pay,
   company size and **who can apply** (judged for your level). Postings that rule you out are tagged with the exact
   sentence; small companies with a posting you don't quite meet become **pitch candidates**.
+- **Local (Jobs > Local):** nonprofits, museums, city youth programs and small local companies often post internships
+  only on their own website. jobhunt watches those sites (read once a week, robots.txt respected, a few pages each),
+  pulls out each opportunity with who can apply, paid or unpaid, open or closed and the deadline, and marks
+  **Now open!** when a closed program opens. Minnesota starts with a checked list of high-school-friendly programs;
+  **Find organizations near me** asks OpenStreetMap (free, once a week) for organizations with websites near your home
+  cities. Add the **Local websites** source to a search; local roles skip the title keywords by default. Pages that
+  mention opportunities in no clear format go to `/read-pages` in Claude Code. Boards that don't allow bots (Idealist,
+  Minnesota Council of Nonprofits, Handshake) are listed as links to check yourself. Results in your home area get a
+  **Local** tag and can be sorted **Near me first**.
 - **Finder:** finds people and email patterns at a company from its own website and public GitHub, politely
   (robots.txt respected).
 - **Applications:** cover letters (plain and requirements-table versions), answers, PDF/DOCX export, status board.

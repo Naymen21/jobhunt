@@ -27,12 +27,14 @@
   <div class="form-section">
     <h3 class="form-sub">Sources</h3>
     <div class="scope-row">
-      {% for key, label in [("source_yc", "YC directory (yc-oss)"), ("source_yc_small", "All small YC companies (cold pitches)"), ("source_builtin", "Built In Minnesota"), ("source_hn", "Hacker News Who is hiring"), ("source_simplify", "Simplify internship list")] %}
+      {% for key, label in [("source_yc", "YC directory (yc-oss)"), ("source_yc_small", "All small YC companies (cold pitches)"), ("source_builtin", "Built In Minnesota"), ("source_hn", "Hacker News Who is hiring"), ("source_simplify", "Simplify internship list"), ("source_local", "Local organizations' websites (weekly)"), ("source_osm", "OpenStreetMap suggestions near you (weekly)")] %}
       <label class="check-label"><input type="checkbox" name="{{ key }}" {% if ap[key] %}checked{% endif %}> {{ label }}</label>
       {% endfor %}
     </div>
     <div class="form-grid">
       <label class="form-field"><span class="field-label">LinkedIn results per run (max 50)</span><input type="number" name="linkedin_results" min="1" max="50" value="{{ ap.linkedin_results }}"></label>
+      <label class="form-field"><span class="field-label">Local sites read per run</span><input type="number" name="local_sites_per_run" min="0" max="200" value="{{ ap.local_sites_per_run }}">
+        <span class="hint">Watched sites in <a href="/jobs?tab=local">Jobs &gt; Local</a> not read this week; the rest wait for the next run.</span></label>
       <label class="form-field"><span class="field-label">Company sites crawled for people per day</span><input type="number" name="finder_searches_per_day" min="0" max="10" value="{{ ap.finder_searches_per_day }}"></label>
       <label class="form-field"><span class="field-label">Cold pitches started per day (0 = off)</span><input type="number" name="cold_per_day" min="0" max="10" value="{{ ap.cold_per_day }}">
         <span class="hint">Picks companies from your <a href="/outreach?view=companies">Find companies</a> filters, a founder or tech lead

@@ -13,7 +13,7 @@ from storage.jobs_repo import JobRepo
 
 from .jobs import bulk_jobs, job_runs, jobs
 from .outreach_worker import OutreachWorker
-from .routes import applications, cold, dashboard, finder, outreach, placeholders, review, settings
+from .routes import applications, cold, dashboard, finder, local, outreach, placeholders, review, settings
 from .routes import jobs as jobs_routes
 
 
@@ -36,6 +36,7 @@ app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")
 app.include_router(review.router)
 app.include_router(dashboard.router)
 app.include_router(finder.router)
+app.include_router(local.router)  # before jobs: /jobs/local
 app.include_router(jobs_routes.router)
 app.include_router(applications.router)
 app.include_router(cold.router)  # before outreach: /outreach/{contact_id} would catch it

@@ -451,3 +451,45 @@ class AutopilotRunRow(SQLModel, table=True):
     claude_status: str = ""  # ok | limit | not_needed | refused | error
     claude_reset: str = ""  # when the usage limit resets, if Claude said
     pending_ai_json: str = "[]"  # AI steps left for the catch-up run
+
+
+class LocalOrgRow(SQLModel, table=True):
+    """A local organization whose own website is read for opportunities (Jobs > Local). One per website domain."""
+    __tablename__ = "local_org"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    domain: str = Field(index=True, unique=True)
+    name: str = ""
+    website: str = ""  # where scanning starts: a program page or the home page
+    kind: str = ""  # Nonprofit, Tech company, Museum, City program...
+    city: str = ""
+    state: str = ""
+    note: str = ""  # residency rules, ages, pay: shown next to the name
+    source: str = ""  # starter | osm | you
+    watched: bool = False  # scanned weekly and included in searches; OpenStreetMap suggestions start unwatched
+    hidden: bool = False  # suggestion you said no to
+    status: str = "unchecked"  # unchecked | ok | nothing | blocked | error
+    message: str = ""
+    job_count: int = 0
+    jobs_json: str = "[]"  # the opportunities from the last scan (jobsearch.models.Job dicts)
+    boards_json: str = "[]"  # Greenhouse/Lever/Ashby boards linked from the site
+    open_state: str = ""  # open | closed | ""
+    fingerprint: str = ""
+    changed_at: Optional[str] = None  # last time the opportunities changed (appeared, went, opened, closed)
+    opened_at: Optional[str] = None  # last time it went from closed to open
+    last_scanned: Optional[str] = None
+    created_at: str = ""
+
+
+class LocalPageRow(SQLModel, table=True):
+    """A page that talks about opportunities but couldn't be read automatically: waits for /read-pages."""
+    __tablename__ = "local_page"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    org_id: int = Field(index=True)
+    url: str = Field(index=True)
+    title: str = ""
+    text: str = ""
+    status: str = "pending"  # pending | done
+    found: int = 0
+    jobs_json: str = "[]"  # what /read-pages found here, kept across rescans while the page text is unchanged
+    created_at: str = ""
+    read_at: Optional[str] = None

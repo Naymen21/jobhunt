@@ -19,6 +19,9 @@ FLAG_LABELS = {
     "work_auth": "Work authorization",
     "citizenship": "Citizenship / clearance",
     "experience": "Experience",
+    "closed": "Applications closed",  # for now: worth watching for when they reopen
+    "deadline": "Deadline",
+    "unpaid": "Unpaid / volunteer",
 }
 
 _SCHOOL = r"(?:university|college|degree|bachelor|master|undergraduate|graduate|post-?secondary|higher education|institution)"
@@ -49,6 +52,7 @@ _HS_OK = re.compile(
     r"|\b(?:currently )?(?:in|attending|enrolled in) high[- ]school\b|\bopen to (?:all )?students (?:in|from) high[- ]school\b"
     r"|\b(?:ages?|aged) (?:1[4-7])\s*(?:-|–|to)\s*(?:1[7-9]|2[0-4])\b|\b(?:students?|youth) (?:ages?|aged) 1[4-7]\b"
     r"|\b(?:at least|must be) 1[4-7] years? (?:old|of age)\b|\byouth (?:employment|internship|career) program\b", re.I)
+_HS_EXCLUDED = re.compile(r"\bnot (?:eligible|accepted|considered|open)\b|\bcannot apply\b|\bineligible\b|\bexcept\b", re.I)
 # "Rising seniors" without "high school" usually means college seniors; ignored when the posting
 # talks about college or university anywhere.
 _AMBIGUOUS_HS = re.compile(r"rising (?!high)", re.I)
@@ -97,6 +101,24 @@ def _degree_name(word) -> str:
     return {"phd": "PhD", "doctorate": "PhD", "mba": "MBA"}.get(k, "Degree")
 
 
+# Status and timing, mostly from local organizations' own pages (jobsearch.local), but true of any posting.
+_CLOSED = re.compile(
+    r"\bapplications?\s+(?:are\s+|is\s+)?(?:currently\s+|now\s+)?closed\b|\bapplications? for (?:the )?(?:\d{4}|this year|summer|fall|"
+    r"spring|winter)\b[^.]{0,30}\b(?:are|is) (?:now )?closed\b|\bnot\s+(?:currently\s+)?accepting\s+(?:new\s+)?(?:applications|"
+    r"applicants|interns|volunteers)\b|\bno longer accepting\b|\b(?:application|registration)\s+(?:period|window)\s+(?:has\s+)?"
+    r"(?:ended|closed)\b|\bno\s+(?:current\s+)?(?:openings|open positions|positions (?:are )?available|vacancies)\b"
+    r"|\bjoin (?:the|our) wait\s?list\b", re.I)
+_OPEN = re.compile(r"\bapplications?\s+(?:are\s+|is\s+)?(?:now\s+)?open\b(?!\s+(?:in|on|soon))|\bnow accepting\b|\bnow hiring\b"
+                   r"|\bapplications? for [^.]{0,30}\b(?:are|is) (?:now )?open\b", re.I)
+_MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?"
+_DEADLINE = re.compile(
+    r"\b(?:apply by|deadline(?: to apply)?(?: is)?:?|applications? (?:are )?due(?: by| on)?:?|due by|applications? close[sd]?(?: on)?:?"
+    r"|accepting applications (?:through|until))\s*(" + _MONTH + r"|\d{1,2}/\d{1,2}(?:/\d{2,4})?)", re.I)
+_UNPAID = re.compile(r"\bunpaid\b(?! or paid)|\bvolunteer (?:position|role|opportunit(?:y|ies)|leadership positions?)\b"
+                     r"|\bno (?:monetary )?compensation\b|\bthis is not a paid\b", re.I)
+_PAID_OR_UNPAID = re.compile(r"\bpaid (?:or|and|/) unpaid\b|\bunpaid (?:or|and|/) paid\b", re.I)
+
+
 _TITLE_DEGREE = re.compile(r"\bph\.?\s?d\b|\bdoctoral\b|\bmba\b|\bmaster['’]?s\b|\bgraduate (?:student|intern|research)", re.I)
 
 
@@ -110,13 +132,22 @@ def find_flags(text: str, min_years: int = 2, title: str = "") -> list[Flag]:
         found["degree"] = Flag("degree", f"{_degree_name(m.group(0))} required", _snip(f"Job title: {title}"))
     years_seen = 0
     college_context = bool(_COLLEGE_CONTEXT.search(text or ""))
+    says_open = bool(_OPEN.search(text or ""))
     for s in sentences(text):
+        if "closed" not in found and not says_open and _CLOSED.search(s):
+            found["closed"] = Flag("closed", FLAG_LABELS["closed"], _snip(s))
+        if "deadline" not in found and (m := _DEADLINE.search(s)):
+            found["deadline"] = Flag("deadline", f"Deadline {m.group(1).strip()}", _snip(s))
+        if "unpaid" not in found and _UNPAID.search(s) and not _PAID_OR_UNPAID.search(s):
+            found["unpaid"] = Flag("unpaid", FLAG_LABELS["unpaid"], _snip(s))
         if "hs_ok" not in found and (m := _HS_OK.search(s)) and not re.search(r"diploma|\bGED\b|equivalent", s, re.I) \
                 and not (_AMBIGUOUS_HS.match(m.group(0)) and college_context):
             found["hs_ok"] = Flag("hs_ok", FLAG_LABELS["hs_ok"], _snip(s))
-        if "enrolled" not in found and (_DECLARED_MAJOR.search(s) or (_ENROLLED.search(s) and _DEGREE_PROGRAM.search(s))):
+        # "High school (14+), college student or young professional?" lists who CAN apply: not a college requirement.
+        lists_hs = bool(_HS_OK.search(s)) and not _HS_EXCLUDED.search(s)
+        if "enrolled" not in found and not lists_hs and (_DECLARED_MAJOR.search(s) or (_ENROLLED.search(s) and _DEGREE_PROGRAM.search(s))):
             found["enrolled"] = Flag("enrolled", FLAG_LABELS["enrolled"], _snip(s))
-        elif "college" not in found and "enrolled" not in found and (_ENROLLED.search(s) or _COLLEGE_STUDENT.search(s)):
+        elif "college" not in found and "enrolled" not in found and not lists_hs and (_ENROLLED.search(s) or _COLLEGE_STUDENT.search(s)):
             found["college"] = Flag("college", FLAG_LABELS["college"], _snip(s))
         if "grad_year" not in found and (m := _GRAD_YEAR.search(s)):
             year = m.group(1) or m.group(2)

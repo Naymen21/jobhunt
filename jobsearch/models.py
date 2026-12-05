@@ -9,7 +9,7 @@ WORK_MODE_LABELS = {"remote": "Remote", "hybrid": "Hybrid", "onsite": "On-site"}
 JOB_TYPES = ["internship", "part_time", "full_time", "contract"]
 JOB_TYPE_LABELS = {"internship": "Internship", "part_time": "Part-time", "full_time": "Full-time", "contract": "Contract"}
 SOURCE_LABELS = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby", "apify": "LinkedIn (Apify)",
-                 "simplify": "Simplify list", "hn": "Hacker News"}
+                 "simplify": "Simplify list", "hn": "Hacker News", "local": "Local websites"}
 ATS_TYPES = ["greenhouse", "lever", "ashby"]
 
 

@@ -322,7 +322,8 @@ class JobSearchRuns:
                                 reused_jobs=None, apify_spent_today=self.repo.apify_spent_today(),
                                 discover_jobs=_discover_jobs() if "discover" in spec.sources else None,
                                 describe_fn=_describe_jobs,
-                                company_info=CompanyRepo().size_map())
+                                company_info=CompanyRepo().size_map(),
+                                local_jobs=_local_jobs() if "local" in spec.sources else None)
             flush(force=True)
             self._record_usage(report, client, search_id)
             self._refresh_watchlist(report)
@@ -361,6 +362,15 @@ class JobSearchRuns:
                                          message=st.message, last_checked=now_iso())
 
 
+def _local_jobs():
+    """Opportunities from the last scan of each watched local organization; None if none has been scanned yet."""
+    from storage.local_repo import LocalRepo
+    repo = LocalRepo()
+    if not any(r.last_scanned for r in repo.orgs(watched=True)):
+        return None
+    return repo.jobs()
+
+
 def _discover_jobs():
     """Listings the autopilot's Discover step cached today (Simplify, Hacker News); None if there's no fresh cache."""
     from .autopilot_run import load_discover_jobs
@@ -373,3 +383,120 @@ def _describe_jobs(jobs):
 
 
 job_runs = JobSearchRuns()
+
+
+class LocalScans:
+    """Reads local organizations' websites in the background (Jobs > Local > Scan), several sites at a time but
+    each site slowly (finder's PoliteFetcher: robots.txt, Crawl-delay, one request every few seconds per site).
+    Progress lives in memory: the Local tab polls it. Only one scan (or map lookup) runs at a time."""
+
+    SITES_AT_ONCE = 3
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.cancel_event = threading.Event()
+        self.state: dict = {"running": False}
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return dict(self.state)
+
+    def _set(self, **fields) -> None:
+        with self.lock:
+            self.state.update(fields)
+
+    def busy(self) -> bool:
+        return self.snapshot().get("running", False)
+
+    def cancel(self) -> None:
+        self.cancel_event.set()
+
+    def start(self, org_ids: list[int]) -> bool:
+        if not org_ids or self.busy():
+            return False
+        self.cancel_event = threading.Event()
+        self.state = {"running": True, "kind": "scan", "total": len(org_ids), "done": 0, "found": 0, "current": [],
+                      "message": "Starting", "started_at": now_iso(), "errors": 0}
+        threading.Thread(target=self.scan_now, args=(org_ids,), daemon=True, name="localscan").start()
+        return True
+
+    def scan_now(self, org_ids: list[int]) -> dict:
+        """Scan these organizations in this thread (the autopilot calls it directly). Returns the final state."""
+        from finder.config import settings as fs
+        from finder.http import PoliteFetcher
+        from jobsearch.local import OrgScan, scan_org
+        from storage.local_repo import LocalRepo
+        repo = LocalRepo()
+        with self.lock:
+            if not self.state.get("running"):  # called directly (autopilot), not through start()
+                self.cancel_event = threading.Event()
+                self.state = {"running": True, "kind": "scan", "total": len(org_ids), "done": 0, "found": 0,
+                              "current": [], "message": "Starting", "started_at": now_iso(), "errors": 0}
+        cancel = self.cancel_event
+
+        def one(org_id: int) -> None:
+            row = repo.get(org_id)
+            if not row or cancel.is_set():
+                return
+            with self.lock:
+                self.state["current"] = self.state.get("current", []) + [row.name]
+            fetcher = PoliteFetcher(fs, delay=max(fs.crawl_delay, 2.0))
+            try:
+                scan = scan_org(repo.as_org(row), fetcher, cancel=cancel)
+            except Exception as e:  # one broken site must not stop the rest
+                scan = OrgScan("error", f"{type(e).__name__}: {e}"[:200])
+            finally:
+                fetcher.close()
+            repo.save_scan(org_id, scan)
+            with self.lock:
+                self.state["done"] = self.state.get("done", 0) + 1
+                self.state["found"] = self.state.get("found", 0) + len(scan.jobs)
+                self.state["errors"] = self.state.get("errors", 0) + (scan.status == "error")
+                self.state["current"] = [n for n in self.state.get("current", []) if n != row.name]
+                self.state["message"] = f"{row.name}: {scan.message}"
+
+        try:
+            with ThreadPoolExecutor(max_workers=self.SITES_AT_ONCE, thread_name_prefix="localsite") as pool:
+                list(pool.map(one, org_ids))
+            self._set(running=False, finished_at=now_iso(),
+                      message=("Stopped" if cancel.is_set() else "Finished") +
+                              f": {self.state.get('found', 0)} opportunities from {self.state.get('done', 0)} sites")
+        except Exception as e:
+            self._set(running=False, finished_at=now_iso(), message=f"Scan failed: {type(e).__name__}: {e}")
+        return self.snapshot()
+
+    def start_map_lookup(self, state: str, cities: list[str]) -> bool:
+        if self.busy():
+            return False
+        self.cancel_event = threading.Event()
+        self.state = {"running": True, "kind": "map", "message": "Asking OpenStreetMap for organizations near your home "
+                      "cities (this takes a minute or two)", "started_at": now_iso()}
+        threading.Thread(target=self.map_lookup_now, args=(state, cities), daemon=True, name="osm").start()
+        return True
+
+    def map_lookup_now(self, state: str, cities: list[str]) -> dict:
+        import httpx
+        from jobsearch.config import settings as js
+        from jobsearch.osm import OVERPASS_URL, TIMEOUT_S, build_query, parse
+        from storage.local_repo import LocalRepo
+        with self.lock:
+            if not self.state.get("running"):
+                self.state = {"running": True, "kind": "map", "message": "Asking OpenStreetMap", "started_at": now_iso()}
+        try:
+            with httpx.Client(headers={"User-Agent": js.user_agent}, timeout=TIMEOUT_S + 30) as c:
+                r = c.post(OVERPASS_URL, data={"data": build_query(state, cities)})
+            if r.status_code in (429, 504):
+                raise RuntimeError("OpenStreetMap's server is busy right now; try again in a while")
+            r.raise_for_status()
+            found = parse(r.json())
+            new, pitched = LocalRepo().save_osm(found, state)
+            self._set(running=False, finished_at=now_iso(),
+                      message=f"Found {len(found)} organizations with websites near your home cities ({new} new). "
+                              f"Tick the ones to watch. {pitched} companies and nonprofits were also added to "
+                              f"Outreach > Find companies.")
+        except Exception as e:
+            self._set(running=False, finished_at=now_iso(), message=f"Map lookup failed: {e}")
+        return self.snapshot()
+
+
+local_scans = LocalScans()

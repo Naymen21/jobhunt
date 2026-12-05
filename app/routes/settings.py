@@ -204,7 +204,8 @@ async def save_autopilot(request: Request):
     from ..autopilot_run import save_settings
     form = await request.form()
     values = {k: form.get(k) for k in AutopilotSettings.__dataclass_fields__ if k in form}
-    for k in ("enabled", "source_yc", "source_yc_small", "source_builtin", "source_hn", "source_simplify"):
+    for k in ("enabled", "source_yc", "source_yc_small", "source_builtin", "source_hn", "source_simplify", "source_local",
+              "source_osm"):
         values[k] = form.get(k) == "on"
     for k, v in list(values.items()):
         if isinstance(v, str) and v.strip().lstrip("-").isdigit():
