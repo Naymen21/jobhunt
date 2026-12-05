@@ -4,49 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Job Hunt{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="{{ static_url('style.css') }}">
   <script>try {
     if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark";
     const pop = localStorage.getItem("pop"); if (pop) document.documentElement.dataset.pop = pop;
   } catch (e) {}</script>
   <script src="/static/htmx.min.js" defer></script>
+  {% block head %}{% endblock %}
 </head>
-<body>
-<div class="shell">
-  <aside class="rail" aria-label="Main navigation">
-    <a class="rail-brand" href="/" title="jobhunt">{% include "partials/icon_brand.svg" %}</a>
-    <nav class="side-nav">
-      {% for group in NAV_GROUPS %}
-      {% if not loop.first %}<div class="rail-divider"></div>{% endif %}
-      {% for key, label, href, icon, soon in group %}
-      <a href="{{ href }}" class="rail-item {% if active == key %}active{% endif %}{% if soon %} is-soon{% endif %}" data-nav="{{ key }}"
-         title="{{ label }}{% if soon %} (coming soon){% endif %}">
-        <span class="rail-icon">{% include "partials/icon_" ~ icon ~ ".svg" %}</span>
-        <span class="rail-label">{{ label }}</span>
-      </a>
+<body class="{% block body_class %}{% endblock %}">
+{% block appbar %}
+<header class="appbar" data-tour="appbar">
+  <div class="appbar-inner">
+    <a class="appbar-brand" href="/review" aria-label="jobhunt home">
+      <span class="brand-mark">{% include "partials/icon_brand.svg" %}</span><span class="brand-word">jobhunt</span>
+    </a>
+    <nav class="appbar-nav" aria-label="Main navigation">
+      {% for key, label, href in TOP_NAV %}
+      <a href="{{ href }}" class="appbar-link {% if active == key %}active{% endif %}" data-nav="{{ key }}" data-tour="nav-{{ key }}"
+         {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
-      {% endfor %}
+      {% set finder_active = active in ["finder", "verifier", "bulk", "history"] %}
+      <details class="appbar-menu" data-tour="nav-finder">
+        <summary class="appbar-link {% if finder_active %}active{% endif %}">Finder {% include "partials/icon_chevron.svg" %}</summary>
+        <div class="appbar-pop" role="menu">
+          {% for key, label, href in FINDER_MENU %}
+          <a role="menuitem" href="{{ href }}" class="{% if active == key %}active{% endif %}">{{ label }}</a>
+          {% endfor %}
+        </div>
+      </details>
     </nav>
-    <div class="rail-bottom">
-      <button type="button" class="rail-item as-button" id="theme-toggle" title="Switch light / dark">
-        <span class="rail-icon">{% include "partials/icon_moon.svg" %}</span><span class="rail-label">Theme</span>
-      </button>
+    <div class="appbar-tools">
+      <button type="button" class="appbar-icon" id="tour-start" title="Show me around" aria-label="Start the guided tour" data-tour="tour-button">
+        <span aria-hidden="true" class="q-mark">?</span></button>
+      <button type="button" class="appbar-icon" id="theme-toggle" title="Switch light / dark" aria-label="Switch light or dark mode">
+        {% include "partials/icon_moon.svg" %}</button>
+      {% set m = me() %}
+      <a class="appbar-me {% if active == 'settings' %}active{% endif %}" href="/settings" data-nav="settings" data-tour="nav-settings"
+         title="Settings{% if m.name %} · {{ m.name }}{% endif %}" aria-label="Settings and profile">
+        <span class="me-dot">{{ m.initials }}</span><span class="me-label">{{ m.first or "Settings" }}</span>
+      </a>
     </div>
-  </aside>
-  <main class="content">
-    {% block content %}{% endblock %}
-  </main>
-</div>
+  </div>
+</header>
+{% endblock %}
+<main class="content">
+  {% block content %}{% endblock %}
+</main>
 <script>
-document.getElementById("theme-toggle").addEventListener("click", () => {
+document.getElementById("theme-toggle")?.addEventListener("click", () => {
   const dark = document.documentElement.dataset.theme !== "dark";
   if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
   try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
 });
+document.addEventListener("click", (ev) => {  // close the Finder menu when clicking elsewhere
+  document.querySelectorAll(".appbar-menu[open]").forEach(d => { if (!d.contains(ev.target)) d.open = false; });
+});
 </script>
+<script src="{{ static_url('tour.js') }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

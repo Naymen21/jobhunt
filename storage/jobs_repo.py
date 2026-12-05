@@ -60,6 +60,24 @@ class JobRepo:
             s.commit()
             return True
 
+    # -- small settings (first-launch setup, tour) ---------------------------------------------
+    def meta(self, key: str) -> Optional[str]:
+        with Session(engine) as s:
+            row = s.get(MetaRow, key)
+            return row.value if row else None
+
+    def set_meta(self, key: str, value: Optional[str]) -> None:
+        with Session(engine) as s:
+            row = s.get(MetaRow, key)
+            if value is None:
+                if row:
+                    s.delete(row)
+            else:
+                row = row or MetaRow(key=key)
+                row.value = value
+                s.add(row)
+            s.commit()
+
     # -- profile ------------------------------------------------------------------------------
     def profile(self) -> ProfileRow:
         with Session(engine) as s:

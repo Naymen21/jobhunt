@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Welcome · jobhunt{% endblock %}
+{% block body_class %}welcome-body{% endblock %}
+{% block appbar %}
+<header class="wl-top">
+  <span class="appbar-brand"><span class="brand-mark">{% include "partials/icon_brand.svg" %}</span><span class="brand-word">jobhunt</span></span>
+  <span class="muted small">Step {{ index + 1 }} of {{ steps | length }}</span>
+</header>
+{% endblock %}
+
+{% macro req(required) -%}
+<span class="req {{ 'is-req' if required else 'is-opt' }}">{{ "Required" if required else "Optional" }}</span>
+{%- endmacro %}
+{% macro input(name, label, required=False, type="text", placeholder="", auto="") -%}
+<label class="wl-field{% if errors[name] %} has-error{% endif %}">
+  <span class="wl-label">{{ label }} {{ req(required) }}</span>
+  <input type="{{ type }}" name="{{ name }}" value="{{ v[name] or '' }}" placeholder="{{ placeholder }}" {% if required %}required{% endif %}
+         {% if auto %}autocomplete="{{ auto }}"{% endif %} aria-invalid="{{ 'true' if errors[name] else 'false' }}">
+  {% if name in autofilled and not errors[name] %}<span class="wl-hint good">Filled in from your resume. Check it's right.</span>{% endif %}
+  {% if errors[name] %}<span class="wl-error">{{ errors[name] }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{% block content %}
+<div class="wl">
+  <aside class="wl-side" aria-label="Setup steps">
+    <span class="eyebrow">Set up · about 3 minutes</span>
+    {% if step == "resume" %}<h1 class="wl-title">Start with your <span class="accent-word">resume.</span></h1>
+      <p class="wl-lead">jobhunt reads it to fill in your profile and to score how well each job fits you. It stays on this computer.</p>
+    {% elif step == "you" %}<h1 class="wl-title">Tell us who <span class="accent-word">you</span> are.</h1>
+      <p class="wl-lead">Your name and email sign your cover letters and emails. Your city puts jobs near you first.</p>
+    {% elif step == "school" %}<h1 class="wl-title">Where you <span class="accent-word">study.</span></h1>
+      <p class="wl-lead">Your level decides which postings you can apply to, and how letters introduce you.</p>
+    {% elif step == "links" %}<h1 class="wl-title">Show them <span class="accent-word">your</span> work.</h1>
+      <p class="wl-lead">All optional, but a short about-you makes cover letters and emails sound like you.</p>
+    {% else %}<h1 class="wl-title">What are you <span class="accent-word">looking</span> for?</h1>
+      <p class="wl-lead">Pick as many as you like. Each one becomes a saved search that runs every day.</p>
+    {% endif %}
+    <ol class="wl-steps">
+      {% for key, label in steps %}
+      <li class="{% if loop.index0 < index %}done{% elif loop.index0 == index %}current{% endif %}">
+        <span class="wl-num">{% if loop.index0 < index %}{% include "partials/icon_check.svg" %}{% else %}{{ "%02d" | format(loop.index) }}{% endif %}</span>
+        <span>{{ label }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="wl-progress" aria-hidden="true"><i style="width: {{ ((index) * 100 / (steps | length)) | round | int }}%"></i></div>
+  </aside>
+
+  <section class="wl-card card" data-step="{{ step }}">
+    {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+
+    {% if step == "resume" %}
+      <span class="eyebrow">01 · Fastest way</span>
+      <h2 class="wl-h2">Autofill from your resume</h2>
+      <form method="post" action="/welcome/resume" enctype="multipart/form-data" class="wl-form" data-wl-form>
+        <label class="dropzone{% if errors.file %} has-error{% endif %}" data-dropzone>
+          <input type="file" name="file" accept=".pdf,.docx" class="sr-only" data-file>
+          <span class="dz-icon">{% include "partials/icon_download.svg" %}</span>
+          <strong data-dz-name>{% if resume %}{{ resume.filename }} is uploaded. Drop another to replace it{% else %}Drop your resume here{% endif %}</strong>
+          <span class="muted small">or click to choose · PDF or Word (.docx) · read on this computer only</span>
+        </label>
+        {% if errors.file %}<span class="wl-error">{{ errors.file }}</span>{% endif %}
+        <div class="wl-actions">
+          {% if resume %}<a class="btn" href="/welcome/you">Keep {{ resume.filename }}</a>{% endif %}
+          <button class="btn primary btn-lg" type="submit">Upload and continue</button>
+        </div>
+      </form>
+      <form method="post" action="/welcome/resume/skip" class="wl-skip" data-wl-form>
+        <button type="submit" class="link-btn">I don't have a resume yet</button>
+        <span class="muted small">That's fine. You can add one later in Settings; until then match scores stay at 50%.</span>
+      </form>
+
+    {% elif step == "you" %}
+      <span class="eyebrow">02 · Personal info</span>
+      <h2 class="wl-h2">The basics</h2>
+      <form method="post" action="/welcome/you" class="wl-form" data-wl-form novalidate>
+        <div class="wl-grid">
+          {{ input("name", "Full name", True, placeholder="Jordan Rivera", auto="name") }}
+          {{ input("email", "Email", True, "email", "you@example.com", "email") }}
+          {{ input("city", "City", True, placeholder="Corcoran", auto="address-level2") }}
+          <label class="wl-field{% if errors.home_state %} has-error{% endif %}">
+            <span class="wl-label">State {{ req(True) }}</span>
+            <select name="home_state" required>
+              <option value="">Choose…</option>
+              {% for st in STATES %}<option value="{{ st }}" {% if v.home_state == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+            </select>
+            {% if errors.home_state %}<span class="wl-error">{{ errors.home_state }}</span>{% endif %}
+          </label>
+          {{ input("phone", "Phone", False, "tel", "(612) 555-0100", "tel") }}
+        </div>
+        {% include "partials/welcome_nav.html" %}
+      </form>
+
+    {% elif step == "school" %}
+      <span class="eyebrow">03 · Education</span>
+      <h2 class="wl-h2">Your school</h2>
+      <form method="post" action="/welcome/school" class="wl-form" data-wl-form novalidate>
+        <fieldset class="wl-field wl-choices{% if errors.student_level %} has-error{% endif %}">
+          <legend class="wl-label">I'm a… {{ req(True) }}</legend>
+          <div class="choice-grid">
+            {% for k, label in LEVELS.items() %}
+            <label class="choice"><input type="radio" name="student_level" value="{{ k }}" {% if (v.student_level or "high_school") == k %}checked{% endif %}>
+              <span>{{ label }}</span></label>
+            {% endfor %}
+          </div>
+          {% if errors.student_level %}<span class="wl-error">{{ errors.student_level }}</span>{% endif %}
+        </fieldset>
+        <div class="wl-grid">
+          {{ input("grad_year", "Graduation year", True, placeholder="2027") }}
+          {{ input("school", "School", False, placeholder="Wayzata High School") }}
+          {{ input("degree_program", "Major, or what you plan to study", False, placeholder="Computer science") }}
+        </div>
+        {% include "partials/welcome_nav.html" %}
+      </form>
+
+    {% elif step == "links" %}
+      <span class="eyebrow">04 · Links &amp; about you</span>
+      <h2 class="wl-h2">Where people can see your work</h2>
+      <form method="post" action="/welcome/links" class="wl-form" data-wl-form novalidate>
+        <div class="wl-grid">
+          {{ input("linkedin_url", "LinkedIn", False, placeholder="linkedin.com/in/yourname") }}
+          {{ input("github_url", "GitHub", False, placeholder="github.com/yourname") }}
+          {{ input("portfolio_url", "Portfolio or website", False, placeholder="yourname.dev") }}
+        </div>
+        <label class="wl-field{% if errors.about %} has-error{% endif %}">
+          <span class="wl-label">About you {{ req(False) }}</span>
+          <textarea name="about" rows="5" class="prose" maxlength="1500" data-count
+                    placeholder="I'm a junior at Wayzata High School who builds small web apps in Python and JavaScript. Last summer I made a tutoring scheduler my school still uses. I'm looking for a software or data internship near the Twin Cities.">{{ v.about or "" }}</textarea>
+          <span class="wl-hint">2–3 sentences: what you're into, one thing you built or did, and what you're looking for. <span data-count-out></span></span>
+          {% if errors.about %}<span class="wl-error">{{ errors.about }}</span>{% endif %}
+        </label>
+        {% set skippable = True %}
+        {% include "partials/welcome_nav.html" %}
+      </form>
+
+    {% else %}
+      <span class="eyebrow">05 · Your interests</span>
+      <h2 class="wl-h2">Fields to search</h2>
+      <form method="post" action="/welcome/looking" class="wl-form" data-wl-form novalidate>
+        <fieldset class="wl-field{% if errors.fields %} has-error{% endif %}">
+          <legend class="sr-only">Fields</legend>
+          <div class="field-grid">
+            {% for f in FIELDS %}
+            <label class="field-card"><input type="checkbox" name="fields" value="{{ f.key }}" {% if f.key in picked %}checked{% endif %}>
+              <span class="fc-check" aria-hidden="true">{% include "partials/icon_check.svg" %}</span>
+              <strong>{{ f.label }}</strong><span class="muted small">{{ f.blurb }}</span></label>
+            {% endfor %}
+          </div>
+          {% if errors.fields %}<span class="wl-error">{{ errors.fields }}</span>{% endif %}
+        </fieldset>
+        <p class="muted small">Local organizations near you are searched too, whatever the field. You can change any search later in Jobs.</p>
+        {% set last = True %}
+        {% include "partials/welcome_nav.html" %}
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  // Slide the card out before moving to the next step; slide it in from the other side when going back.
+  const card = document.querySelector(".wl-card");
+  if (sessionStorage.getItem("wl-dir") === "back") card.classList.add("from-left");
+  sessionStorage.removeItem("wl-dir");
+  document.querySelectorAll("[data-wl-form]").forEach(f => f.addEventListener("submit", (ev) => {
+    if (f.dataset.sent) return;
+    ev.preventDefault();
+    f.dataset.sent = "1";
+    const back = ev.submitter && ev.submitter.formAction && ev.submitter.formAction.endsWith("/back");
+    if (back) sessionStorage.setItem("wl-dir", "back");
+    card.classList.add(back ? "leaving-back" : "leaving");
+    setTimeout(() => ev.submitter ? f.requestSubmit(ev.submitter) : f.submit(), 220);
+  }));
+  // Drop zone: drag a file in, show its name.
+  const dz = document.querySelector("[data-dropzone]");
+  if (dz) {
+    const input = dz.querySelector("[data-file]"), name = dz.querySelector("[data-dz-name]");
+    const show = () => { if (input.files[0]) { name.textContent = input.files[0].name; dz.classList.add("has-file"); } };
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach(e => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(e => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.remove("over"); }));
+    dz.addEventListener("drop", (ev) => { if (ev.dataTransfer.files.length) { input.files = ev.dataTransfer.files; show(); } });
+  }
+  // About-you word count.
+  const ta = document.querySelector("[data-count]"), out = document.querySelector("[data-count-out]");
+  if (ta && out) { const c = () => { const n = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0; out.textContent = n ? `${n} words.` : ""; }; ta.addEventListener("input", c); c(); }
+})();
+</script>
+{% endblock %}

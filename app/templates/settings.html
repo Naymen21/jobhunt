@@ -4,10 +4,11 @@
 <div class="page page-narrow">
   <div class="page-head">
     <div>
-      <h1>Settings</h1>
+      <span class="eyebrow">Settings</span>
+      <h1>Your <span class="accent-word">profile.</span></h1>
       <p class="muted">Your details, resumes, and which services are connected. Everything stays on this computer.</p>
     </div>
-    <nav class="seg" aria-label="Settings sections">
+    <nav class="seg" aria-label="Settings sections" data-tour="settings-tabs">
       {% for key, label in tabs %}
       <a class="seg-opt {% if tab == key %}active{% endif %}" href="/settings?tab={{ key }}">{{ label }}</a>
       {% endfor %}

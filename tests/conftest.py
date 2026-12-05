@@ -19,4 +19,6 @@ def twin_cities_high_schooler():
     if (p.home_state, p.student_level) != (state, "high_school"):
         repo.save_profile({"home_state": state, "home_cities": cities, "student_level": "high_school"})
     repo.apply_student()
+    if not repo.meta("onboarding_done"):  # the pages under test, not the first-launch setup (tests/test_welcome.py)
+        repo.set_meta("onboarding_done", "test")
     yield
